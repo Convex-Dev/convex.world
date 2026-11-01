@@ -30,6 +30,14 @@ added without creating page-specific CSS.
 8. Inline styles are only for values calculated at runtime; pass them through a
    CSS custom property where practical.
 
+## Theme and motion
+
+Dark is the default theme; light mode is the `.light` class on `<html>`, set
+from the stored preference by a script in `app/layout.tsx`. `base.css` stops
+CSS animations and transitions when the visitor asks for reduced motion;
+JavaScript animations check `usePrefersReducedMotion()` from
+`lib/reduced-motion.ts` and draw one still frame instead of looping.
+
 The practical test is that a normal content page should require no new CSS. A
 new rule should either strengthen a shared primitive or belong to a genuinely
 new visual component.

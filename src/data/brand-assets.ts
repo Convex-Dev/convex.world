@@ -1,4 +1,11 @@
-/** Brand files live in public/brand/; every logo is offered as SVG and as a transparent PNG. */
+/**
+ * Brand files live in public/brand/; every logo is offered as a true-vector SVG and as a
+ * transparent PNG (logos 2400px wide, stacked logo 1600px, marks 1024px). The vectors come from
+ * convex-web (logo_2_color_white.svg, convex_logo_blue.svg): the colour and stacked logos are
+ * copied unchanged; the dark-blue and white versions use the colour logo's lettering and spacing
+ * with the outline mark in place of the filled one. To change a logo, edit the SVGs, update
+ * src/lib/logo-paths.ts to match, then re-render the PNGs at the sizes above.
+ */
 export interface LogoAsset {
   name: string;
   svg: string;
