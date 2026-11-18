@@ -109,6 +109,7 @@ export class Convex {
   setAddress(v: string | null): void {
     this._address = v;
     if (v) this._client.setAddress(v);
+    else this._resetClient();
   }
 
   getKeyPair(): KeyPair | null {
@@ -118,6 +119,13 @@ export class Convex {
   setKeyPair(k: KeyPair | null): void {
     this._keyPair = k;
     if (k) this._client.setSigner(k);
+    else this._resetClient();
+  }
+
+  // The SDK has no public unset methods. Recreate it to discard cleared state.
+  private _resetClient(): void {
+    this._client = new ConvexClient(this._peerUrl);
+    this._syncAccount();
   }
 
   /** Re-apply address and signer after creating a new internal client. */

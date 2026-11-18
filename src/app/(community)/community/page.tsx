@@ -39,8 +39,9 @@ function stripHtml(html: string): string {
 
 async function fetchRecentFromRss(): Promise<RecentItem[]> {
   try {
-    // Static exports have no runtime revalidation. Refresh the feed on each build.
-    const res = await fetch(RSS_URL, { cache: "force-cache" });
+    // Bypass Next's persistent fetch cache so restored build caches cannot freeze
+    // the feed. A bounded request lets offline builds use the fallback content.
+    const res = await fetch(RSS_URL, { cache: "no-store", signal: AbortSignal.timeout(10_000) });
     if (!res.ok) return [];
     const xml = await res.text();
     const parser = new Parser();

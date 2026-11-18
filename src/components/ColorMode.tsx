@@ -6,20 +6,20 @@ export default function ColorMode() {
   const [isLight, setIsLight] = useState(false);
 
   useEffect(() => {
-    // Check for saved theme preference - default to dark mode
-    const savedTheme = localStorage.getItem('theme');
-    const shouldBeLight = savedTheme === 'light';
-    
-    setIsLight(shouldBeLight);
-    document.documentElement.classList.toggle('light', shouldBeLight);
+    // The layout script has already applied the saved preference, if accessible.
+    setIsLight(document.documentElement.classList.contains('light'));
   }, []);
 
   const toggleColorMode = () => {
     const newIsLight = !isLight;
     setIsLight(newIsLight);
     
-    localStorage.setItem('theme', newIsLight ? 'light' : 'dark');
     document.documentElement.classList.toggle('light', newIsLight);
+    try {
+      localStorage.setItem('theme', newIsLight ? 'light' : 'dark');
+    } catch {
+      // Theme switching still works when browser storage is unavailable.
+    }
   };
 
   return (

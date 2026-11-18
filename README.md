@@ -15,6 +15,8 @@ Convex is a decentralised network and execution engine for the Internet of Value
 
 ## Development
 
+Use Node.js 24 and the pnpm version pinned in `package.json` (via Corepack).
+
 Install dependencies and run the development server:
 
 ```bash
@@ -34,6 +36,12 @@ pnpm build
 ```
 
 The production build is a static export written to `out/`.
+There is no production Next.js server; serve `out/` with a static HTTP server
+when previewing the production build.
+
+Dependency maintenance stays within the existing major versions unless a migration
+is agreed. Run `pnpm audit` after updates. Vite is an explicit development dependency
+so Vitest uses a patched version from the supported Vite 7 line.
 
 ## Learn More
 
@@ -46,6 +54,9 @@ To learn more about Convex and Next.js, check out these resources:
 ## Deployment
 
 Pushes to `master` are built and deployed to GitHub Pages by `.github/workflows/nextjs.yml`. Pull requests and pushes to `develop` or `master` run linting, type-checking, tests and a production build.
+The deployment workflow also runs these app checks before uploading its artifact,
+uses the frozen pnpm lockfile, and restricts manual deployments to `master`.
+Keep work on `develop`; pushing or releasing requires separate authorisation.
 
 ## Community
 
