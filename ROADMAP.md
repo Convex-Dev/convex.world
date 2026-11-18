@@ -13,23 +13,26 @@ requires app checks before deployment. Three SDK regression tests bring the suit
 to 115 tests. The final lint, typecheck, test and build checks pass. `pnpm audit`
 reports no known vulnerabilities (down from 90 findings), and all 389 internal
 links checked across the 34 exported HTML files resolve to exported files.
+The follow-up adds keyboard and state-handling fixes, page-specific social metadata,
+and regression coverage: 136 unit/data tests and eight Chromium browser tests.
 
-Prioritised follow-up work from source review and inspection of the static export:
+Follow-up status after the keyboard, metadata and state-handling fixes:
 
-| Priority | Finding | Next action |
+| Status / priority | Finding | Next action |
 | --- | --- | --- |
-| High | `WalletContext.tsx` persists private seeds as plaintext in localStorage on both Sandbox and Demo. Disconnecting stops signing but does not remove saved keys. | Agree the intended wallet scope and retention policy before changing behaviour: temporary test keys, explicit persistence, or an external wallet. Provide clear retention information and a way to remove saved keys. |
-| High | `Navigation.tsx` opens desktop dropdowns only on mouse hover. `ImportKeyDialog.tsx` has no focus capture, trap or restoration, and its password input has no accessible label. | Implement keyboard navigation and dialog focus handling, with browser tests for Tab, Shift+Tab and Escape. |
-| Medium | `ReplSandbox.tsx` cancels pending debounce timers but not account requests already in flight. A response for an old account or peer can replace current details; the connected indicator is not reset after a successful connection followed by a failed one. | Guard account and refresh responses against address/peer changes and reset connection state when switching peers; add delayed-response component tests. |
-| Medium | `LiveInspector.tsx` can render a zero-balance account after a query error, and reads a `memory` field absent from the peer's account response. This currently affects `/demo`. | Validate lookup results, distinguish missing accounts from peer failures, and use the documented memory field/query and labelled balance units. |
-| Medium | Subpages inherit the homepage Open Graph title, description and URL. Confirmed in `out/downloads/index.html`; ordinary page metadata does not override these fields. | Add page-specific social metadata while retaining the shared social image; verify the generated HTML for every public route. |
+| Retained by request | Browser seeds are for testing. | Keep the existing localStorage behaviour; a production wallet design is outside this work. |
+| Fixed | Desktop navigation, mobile navigation, network selection and the key-import dialog now support keyboard focus and Escape. The dialog contains focus and restores it on closing. | Covered by Chromium browser tests; full assistive-technology testing remains future work. |
+| Fixed | Account changes invalidate old lookups and manual refreshes; peer changes reset connection state. Account requests have a timeout. | Browser tests delay account responses and simulate a peer failure. |
+| Fixed | The inspector validates input and peer results, reports errors, and displays CVM balances and unused memory allowance. | Unit and browser tests cover valid, missing, malformed and failed lookups. |
+| Fixed | Public pages now have their own canonical, Open Graph and Twitter metadata with the shared social image. Existing branded titles are not duplicated. | Browser tests inspect every public route in the static export for consistent metadata and a single canonical. |
 | Medium | The installers download a JAR without checking the upstream `convex.jar.sha256` asset. Installer copies also contain local platform fixes, so a blind upstream overwrite would lose behaviour. | Coordinate checksum verification with the canonical Convex installers; test failed downloads, checksum mismatches and preservation of an existing installation. |
 | Maintenance | ESLint 9 is deprecated. TypeScript 7, Vitest 5, Lucide 1 and newer pnpm majors are available but are outside this compatible refresh. | Schedule these migrations separately and verify Node 24 compatibility. Keep Node types on the runtime's major version. |
 
 Both configured peers answered read-only queries during the review, but returned
 different state for account #12. This is not evidence that they are interchangeable
-replicas; do not silently fail over between Testnet and Protonet. Browser interaction
-tests, a full accessibility audit and installer execution were not part of this pass.
+replicas; do not silently fail over between Testnet and Protonet. Chromium interaction
+tests now cover the fixes above and run in CI and the deployment workflow. A full
+accessibility audit and installer execution remain outside this pass.
 
 ## Social Sharing & SEO
 
@@ -58,7 +61,7 @@ tests, a full accessibility audit and installer execution were not part of this 
 ## Developer Experience
 
 - **Component testing** — Extend the existing Vitest suite with component tests for the wallet, navigation, sandbox, and interactive features
-- **Browser testing** — Add a small Playwright smoke suite for navigation, theme switching, and the sandbox happy path
+- **Browser testing** — Extend the Playwright smoke suite in `e2e/` to cover additional browsers, theme switching and sandbox transactions; keyboard, metadata and peer-state regressions are already covered
 - **Storybook or component catalogue** — Formalise the existing `/demo` page into a proper component showcase for design consistency
 
 ## Infrastructure

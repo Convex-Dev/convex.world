@@ -23,8 +23,45 @@ export default function Navigation() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [openDropdown, setOpenDropdown] = useState<string | null>(null);
   const navRef = useRef<HTMLElement>(null);
+  const mobileMenuRef = useRef<HTMLDivElement>(null);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
 
   const closeMenu = () => setIsMenuOpen(false);
+
+  useEffect(() => {
+    if (!isMenuOpen) return;
+    const menu = mobileMenuRef.current;
+    const button = menuButtonRef.current;
+    menu?.querySelector<HTMLElement>('a')?.focus();
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setIsMenuOpen(false);
+        button?.focus();
+      }
+      if (event.key === 'Tab' && menu && button) {
+        const controls = [button, ...menu.querySelectorAll<HTMLElement>('a[href], button:not(:disabled)')];
+        const first = controls[0];
+        const last = controls[controls.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    // A mobile overlay must not keep the page locked after resizing to desktop.
+    const desktop = window.matchMedia('(min-width: 769px)');
+    const onResize = () => { if (desktop.matches) setIsMenuOpen(false); };
+    desktop.addEventListener('change', onResize);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      desktop.removeEventListener('change', onResize);
+    };
+  }, [isMenuOpen]);
 
   // Close dropdown when clicking outside
   useEffect(() => {
@@ -52,7 +89,7 @@ export default function Navigation() {
   return (
     <>
       <header>
-        <nav ref={navRef}>
+        <nav ref={navRef} aria-label="Main navigation">
           <Link href="/" aria-label="Convex home">
             <Logo className="nav-logo" />
           </Link>
@@ -65,10 +102,25 @@ export default function Navigation() {
                   key={dropdown.key}
                   className="nav-dropdown-container"
                   onMouseEnter={() => setOpenDropdown(dropdown.key)}
-                  onMouseLeave={() => setOpenDropdown(null)}
+                  onMouseLeave={(e) => {
+                    if (!e.currentTarget.contains(document.activeElement)) setOpenDropdown(null);
+                  }}
+                  onFocus={() => setOpenDropdown(dropdown.key)}
+                  onBlur={(e) => {
+                    if (!e.currentTarget.contains(e.relatedTarget)) setOpenDropdown(null);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Escape') {
+                      e.preventDefault();
+                      e.currentTarget.querySelector<HTMLElement>('.nav-dropdown-trigger')?.focus();
+                      setOpenDropdown(null);
+                    }
+                  }}
                 >
                   <Link
                     href={dropdown.href}
+                    aria-expanded={openDropdown === dropdown.key}
+                    aria-controls={openDropdown === dropdown.key ? `nav-${dropdown.key}` : undefined}
                     className={`nav-link nav-dropdown-trigger ${openDropdown === dropdown.key ? 'active' : ''} ${dropdown.navClass ?? ''}`}
                   >
                     {dropdown.label}
@@ -78,7 +130,7 @@ export default function Navigation() {
                   </Link>
 
                   {openDropdown === dropdown.key && (
-                    <div className="nav-dropdown-menu" ref={clampToViewport}>
+                    <div id={`nav-${dropdown.key}`} className="nav-dropdown-menu" ref={clampToViewport}>
                       <div className={`nav-dropdown-menu-inner ${!dropdown.graphicKey ? 'nav-dropdown-menu-wide' : ''}`}>
                         {dropdown.featuredItem && (
                           <Link
@@ -163,10 +215,12 @@ export default function Navigation() {
 
           {/* Mobile Menu Button */}
           <button
+            ref={menuButtonRef}
             className="nav-burger"
             onClick={() => setIsMenuOpen(!isMenuOpen)}
             aria-label="Toggle menu"
             aria-expanded={isMenuOpen}
+            aria-controls={isMenuOpen ? 'mobile-navigation' : undefined}
           >
             <span className={`burger-line ${isMenuOpen ? 'open' : ''}`} />
             <span className={`burger-line ${isMenuOpen ? 'open' : ''}`} />
@@ -177,7 +231,7 @@ export default function Navigation() {
 
       {/* Mobile Navigation */}
       {isMenuOpen && (
-        <div className="mobile-menu-overlay">
+        <div ref={mobileMenuRef} id="mobile-navigation" className="mobile-menu-overlay" role="navigation" aria-label="Mobile navigation">
           {navDropdowns.map((dropdown) => (
             <div key={dropdown.key} className="mobile-menu-section">
               <Link href={dropdown.href} onClick={closeMenu} className="mobile-menu-link mobile-menu-link-main">

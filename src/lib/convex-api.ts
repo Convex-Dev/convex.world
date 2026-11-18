@@ -150,7 +150,7 @@ export class Convex {
     } catch (error) {
       const latencyMs = Math.round(performance.now() - start);
       if (error instanceof ConvexError) {
-        return { errorCode: error.code, value: error.message, latencyMs };
+        return { ...error.result, latencyMs };
       }
       return {
         errorCode: 'NETWORK',
@@ -187,7 +187,7 @@ export class Convex {
     } catch (error) {
       const latencyMs = Math.round(performance.now() - start);
       if (error instanceof ConvexError) {
-        return { errorCode: error.code, value: error.message, latencyMs };
+        return { ...error.result, latencyMs };
       }
       return {
         errorCode: 'NETWORK',
@@ -211,7 +211,7 @@ export class Convex {
       const baseUrl = this._peerUrl.replace(/\/$/, '');
       const res = await fetch(
         `${baseUrl}/api/v1/accounts/${encodeURIComponent(address)}`,
-        { method: 'GET', headers: { Accept: 'application/json' } },
+        { method: 'GET', headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(30_000) },
       );
       if (!res.ok) return null;
 

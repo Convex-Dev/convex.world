@@ -3,8 +3,7 @@ import "./globals.css";
 import { PROTONET_PEER_URL, TESTNET_PEER_URL } from "@/lib/networks";
 import { ORGANIZATION_LOGO } from "@/lib/structured-data";
 import SkipLink from "@/components/SkipLink";
-
-const SOCIAL_CARD_URL = "https://convex.world/brand/social-card.png";
+import { SITE_URL, SOCIAL_CARD_URL } from '@/data/site';
 
 export const metadata: Metadata = {
   title: {
@@ -62,12 +61,12 @@ export const metadata: Metadata = {
   ],
   creator: "Mike Anderson",
   publisher: "Convex Foundation",
-  metadataBase: new URL("https://convex.world"),
+  metadataBase: new URL(SITE_URL),
   openGraph: {
     title: "Convex – Engine for the Agentic Economy",
     description:
       "The decentralised lattice platform for agentic economic systems. Sub-second finality, infinite scalability, 100% green consensus. Created by Mike Anderson.",
-    url: "https://convex.world",
+    url: SITE_URL,
     siteName: "Convex",
     locale: "en_GB",
     type: "website",
@@ -116,7 +115,7 @@ const jsonLd = [
     "@type": "Organization",
     name: "Convex Foundation",
     alternateName: "Convex",
-    url: "https://convex.world",
+    url: SITE_URL,
     logo: ORGANIZATION_LOGO,
     description:
       "Non-profit foundation building the decentralised lattice platform for agentic economic systems.",
@@ -145,7 +144,7 @@ const jsonLd = [
     affiliation: {
       "@type": "Organization",
       name: "Convex Foundation",
-      url: "https://convex.world",
+      url: SITE_URL,
     },
     sameAs: [
       "https://github.com/mikera",

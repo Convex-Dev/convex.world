@@ -43,6 +43,23 @@ Dependency maintenance stays within the existing major versions unless a migrati
 is agreed. Run `pnpm audit` after updates. Vite is an explicit development dependency
 so Vitest uses a patched version from the supported Vite 7 line.
 
+For changes to interactive features or metadata, run the Chromium regression suite:
+
+```bash
+pnpm exec playwright install chromium
+pnpm build
+pnpm test:browser
+```
+
+The suite starts its own local dev server on port 4173, mocks peer requests, and
+also inspects the production HTML in `out/`. CI and the deployment workflow run
+these browser checks after building. Test artifacts go to `test-results/`.
+
+Page metadata is completed by `pageMetadata()` in `src/lib/metadata.ts`, using the
+page's existing title and description for canonical and social tags. Superpower
+pages use it through `getSuperpowerMetadata()`. Keep the shared site URL and social
+image in `src/data/site.ts`; `StructuredData` only emits JSON-LD.
+
 ## Learn More
 
 To learn more about Convex and Next.js, check out these resources:

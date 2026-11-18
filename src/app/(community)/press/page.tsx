@@ -1,3 +1,4 @@
+import { pageMetadata } from '@/lib/metadata';
 import Link from "next/link";
 import { Mail, MapPin, Building2, ArrowUpRight, Github, Download } from "lucide-react";
 import ExtLink from "@/components/ExtLink";
@@ -6,11 +7,11 @@ import SectionHeader from "@/components/SectionHeader";
 import StructuredData from "@/lib/structured-data";
 import { messagingPillars, techSpecs } from "@/data/press";
 
-export const metadata = {
+export const metadata = pageMetadata('/press', {
   title: "Press",
   description:
     "Official descriptions, technical facts, and media assets for accurate coverage of Convex.",
-};
+});
 
 export default function Press() {
   return (

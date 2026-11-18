@@ -45,6 +45,12 @@ jobs:
       - name: Verify static export
         run: test -f out/index.html
 
+      - name: Install browser
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Browser smoke tests
+        run: pnpm test:browser
+
   installers:
     name: Installer checks
     runs-on: ${{ matrix.os }}

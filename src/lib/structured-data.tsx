@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
-
-const BASE_URL = "https://convex.world";
+import { SITE_URL as BASE_URL } from '@/data/site';
 
 /** Organisation logo for JSON-LD; search engines want a raster image. */
 export const ORGANIZATION_LOGO = `${BASE_URL}/brand/convex-mark-colour.png`;
@@ -96,13 +95,12 @@ export function buildBreadcrumbList(
 }
 
 /**
- * Renders structured data and a canonical link from a page's
+ * Renders structured data from a page's
  * existing Next.js `metadata` export.
  *
  * Emits:
  * - Page-type JSON-LD schema (WebPage, WebSite, etc.)
  * - BreadcrumbList JSON-LD schema (all pages except homepage)
- * - <link rel="canonical"> for the page URL
  *
  * Usage (in any page that already exports `metadata`):
  *
@@ -120,7 +118,6 @@ export default function StructuredData({
   const name = resolveTitle(metadata.title);
   const pageSchema = buildSchema(type, metadata, path);
   const breadcrumbSchema = buildBreadcrumbList(name, path);
-  const canonicalUrl = `${BASE_URL}${path}`;
 
   const schemas = breadcrumbSchema
     ? [pageSchema, breadcrumbSchema]
@@ -128,10 +125,9 @@ export default function StructuredData({
 
   return (
     <>
-      <link rel="canonical" href={canonicalUrl} />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(schemas) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(schemas).replace(/</g, '\\u003c') }}
       />
     </>
   );

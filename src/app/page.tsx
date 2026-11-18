@@ -1,3 +1,4 @@
+import { pageMetadata } from '@/lib/metadata';
 import type { Metadata } from "next";
 import CapabilitySections from "@/components/CapabilitySections";
 import Hero from "@/components/Hero";
@@ -7,7 +8,7 @@ import HexGridBackground from "@/components/HexGridBackground";
 import { MAIN_CONTENT_ID } from "@/components/SkipLink";
 import StructuredData from "@/lib/structured-data";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata('/', {
   title: "Convex — Engine for the Agentic Economy",
   description: "Convex is the decentralised lattice platform for agentic economic systems. Sub-second finality, infinite scalability, 100% green consensus. Smart contracts, digital assets, DeFi, and autonomous AI agents — all on one network. Created by Mike Anderson.",
   keywords: [
@@ -29,7 +30,7 @@ export const metadata: Metadata = {
     "Mike Anderson",
     "Convex Foundation",
   ],
-};
+});
 
 export default function Home() {
   return (

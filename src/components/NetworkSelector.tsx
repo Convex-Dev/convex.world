@@ -19,6 +19,7 @@ export default function NetworkSelector() {
   const [open, setOpen] = useState(false);
   const [customInput, setCustomInput] = useState('');
   const wrapRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
 
   const normalized = normalizeUrl(peerUrl);
   const preset = PRESETS.find((p) => normalizeUrl(p.url) === normalized);
@@ -27,6 +28,7 @@ export default function NetworkSelector() {
   useEffect(() => {
     if (open && !preset) setCustomInput(peerUrl);
     else if (!open) setCustomInput('');
+    if (open) wrapRef.current?.querySelector<HTMLElement>('.network-selector-option')?.focus();
   }, [open, preset, peerUrl]);
 
   useEffect(() => {
@@ -44,17 +46,27 @@ export default function NetworkSelector() {
     if (v) {
       setPeerUrl(v);
       setOpen(false);
+      triggerRef.current?.focus();
     }
   }, [customInput, setPeerUrl]);
 
   return (
-    <div className="network-selector" ref={wrapRef}>
+    <div className="network-selector" ref={wrapRef}
+      onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false); }}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          setOpen(false);
+          triggerRef.current?.focus();
+        }
+      }}
+    >
       <button
+        ref={triggerRef}
         type="button"
         className="network-selector-btn"
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
-        aria-haspopup="listbox"
         aria-label="Select network"
         title={peerUrl}
       >
@@ -63,17 +75,17 @@ export default function NetworkSelector() {
       </button>
 
       {open && (
-        <div className="network-selector-popover" role="listbox">
+        <div className="network-selector-popover" role="group" aria-label="Networks">
           {PRESETS.map((p) => (
             <button
               key={p.url}
               type="button"
-              role="option"
-              aria-selected={normalizeUrl(p.url) === normalized}
+              aria-pressed={normalizeUrl(p.url) === normalized}
               className="network-selector-option"
               onClick={() => {
                 setPeerUrl(p.url);
                 setOpen(false);
+                triggerRef.current?.focus();
               }}
             >
               {p.label}

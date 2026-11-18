@@ -1,3 +1,4 @@
+import { pageMetadata } from '@/lib/metadata';
 import Link from "next/link";
 import Image from "next/image";
 import Parser from "rss-parser";
@@ -10,11 +11,11 @@ import Section from "@/components/Section";
 import StructuredData from "@/lib/structured-data";
 import { socialLinks, FALLBACK_RECENT, type RecentItem } from "@/data/community-social";
 
-export const metadata = {
+export const metadata = pageMetadata('/community', {
   title: "Community — Join Convex",
   description: "Join the Convex community. Connect with builders, researchers, and pioneers shaping the future of decentralised coordination. Discord, X, YouTube, and more.",
   keywords: ["Convex community", "web3 community", "decentralised community", "Discord", "developer community", "lattice community"],
-};
+});
 
 const RSS_URL = "https://docs.convex.world/blog/rss.xml";
 

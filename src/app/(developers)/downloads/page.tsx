@@ -1,3 +1,4 @@
+import { pageMetadata } from '@/lib/metadata';
 import ExtLink from "@/components/ExtLink";
 import ContentPage from "@/components/ContentPage";
 import SectionHeader from "@/components/SectionHeader";
@@ -6,12 +7,12 @@ import InstallCommands, { CopyBlock } from "@/components/InstallCommands";
 import StructuredData from "@/lib/structured-data";
 import { CONVEX_RELEASE_VERSION } from "@/data/release";
 
-export const metadata = {
+export const metadata = pageMetadata('/downloads', {
   title: "Downloads — Install Convex",
   description:
     "Download Convex — one-command install scripts, release builds, Docker images, and source code. Run a decentralised peer node in minutes.",
   keywords: ["download Convex", "install Convex", "Convex peer", "Docker image", "build from source", "Convex CLI", "run peer node"],
-};
+});
 
 export default function Downloads() {
   return (

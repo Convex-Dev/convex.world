@@ -1,3 +1,4 @@
+import { pageMetadata } from '@/lib/metadata';
 import Link from "next/link";
 import Image from "next/image";
 import { BookOpen, Terminal, Boxes, Zap, Code2, Github, FileCode, Rocket } from "lucide-react";
@@ -11,11 +12,11 @@ import LatticeDataIcon from "@/components/icons/LatticeDataIcon";
 import StructuredData from "@/lib/structured-data";
 import { heroTerminalSequences } from "@/data/developer-terminal-sequences";
 
-export const metadata = {
+export const metadata = pageMetadata('/developers', {
   title: "Developers — Build on Convex",
   description: "Build decentralised economic systems on the Convex lattice. Convex Lisp smart contracts, CVM runtime, TypeScript and Java SDKs, REST API, and comprehensive documentation for web3 developers.",
   keywords: ["web3 development", "smart contract development", "decentralised app development", "dApp development", "TypeScript SDK", "Java SDK", "Python SDK", "REST API", "Convex Lisp", "developer tools", "lattice development", "web3 SDK"],
-};
+});
 
 export default function Developer() {
   return (

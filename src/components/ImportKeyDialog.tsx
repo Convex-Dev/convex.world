@@ -1,7 +1,8 @@
 'use client';
 
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import { KeyPair } from '@convex-world/convex-ts';
+import styles from './ImportKeyDialog.module.css';
 
 type ImportKeyDialogProps = {
   isOpen: boolean;
@@ -22,6 +23,7 @@ export default function ImportKeyDialog({
   const [input, setInput] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [isVerifying, setIsVerifying] = useState(false);
+  const dialogRef = useRef<HTMLDialogElement>(null);
 
   const reset = useCallback(() => {
     setInput('');
@@ -34,13 +36,17 @@ export default function ImportKeyDialog({
   }, [isOpen, reset]);
 
   useEffect(() => {
-    if (!isOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+    const dialog = dialogRef.current;
+    if (!isOpen || !dialog) return;
+    const opener = document.activeElement;
+    const openerParent = opener?.parentElement;
+    dialog.showModal();
+    return () => {
+      dialog.close();
+      if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
+      else openerParent?.querySelector<HTMLElement>('input:not(:disabled), button:not(:disabled)')?.focus();
     };
-    document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
-  }, [isOpen, onClose]);
+  }, [isOpen]);
 
   const handleImport = useCallback(async () => {
     setError(null);
@@ -74,23 +80,39 @@ export default function ImportKeyDialog({
   if (!isOpen) return null;
 
   return (
-    <div
-      className="import-key-dialog-overlay"
-      role="dialog"
+    <dialog
+      ref={dialogRef}
+      className={`import-key-dialog-overlay ${styles.dialog}`}
       aria-modal="true"
       aria-labelledby="import-key-dialog-title"
+      aria-describedby="import-key-dialog-description"
+      onCancel={(e) => { e.preventDefault(); onClose(); }}
+      onKeyDown={(e) => {
+        if (e.key !== 'Tab') return;
+        const controls = e.currentTarget.querySelectorAll<HTMLElement>('input:not(:disabled), button:not(:disabled)');
+        const first = controls[0];
+        const last = controls[controls.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last?.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first?.focus();
+        }
+      }}
       onClick={(e) => e.target === e.currentTarget && onClose()}
     >
       <div className="import-key-dialog-panel" onClick={(e) => e.stopPropagation()}>
         <h2 id="import-key-dialog-title" className="import-key-dialog-title">
           Import private key
         </h2>
-        <p className="import-key-dialog-desc">
+        <p id="import-key-dialog-description" className="import-key-dialog-desc">
           Enter the Ed25519 seed (32 bytes, 64 hex characters) for this account. It will be
           verified against the account&apos;s public key.
         </p>
         <input
           type="password"
+          aria-label="Private key seed"
           inputMode="text"
           autoComplete="off"
           spellCheck={false}
@@ -123,6 +145,6 @@ export default function ImportKeyDialog({
           </button>
         </div>
       </div>
-    </div>
+    </dialog>
   );
 }

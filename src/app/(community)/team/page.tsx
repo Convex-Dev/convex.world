@@ -1,3 +1,4 @@
+import { pageMetadata } from '@/lib/metadata';
 import Image from "next/image";
 import ExtLink from "@/components/ExtLink";
 import ContentPage from "@/components/ContentPage";
@@ -58,10 +59,10 @@ const teamMembers: TeamMember[] = [
   },
 ];
 
-export const metadata = {
+export const metadata = pageMetadata('/team', {
   title: "Team",
   description: "Meet the people building the future of decentralised economic systems at Convex.",
-};
+});
 
 const socialIcons: Record<string, { src: string; alt: string }> = {
   github: { src: "/images/social/github.webp", alt: "GitHub" },

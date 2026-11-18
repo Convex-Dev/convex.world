@@ -1,3 +1,4 @@
+import { pageMetadata } from '@/lib/metadata';
 import Link from "next/link";
 import Image from "next/image";
 import { ArrowUpRight, Users, Building2, Globe2 } from "lucide-react";
@@ -10,11 +11,11 @@ import Section from "@/components/Section";
 import StructuredData from "@/lib/structured-data";
 import { ecosystemItems } from "@/data/ecosystem-items";
 
-export const metadata = {
+export const metadata = pageMetadata('/ecosystem', {
   title: "Ecosystem — Projects on Convex",
   description: "Organisations and projects building on the Convex decentralised lattice platform. Explore the growing ecosystem of dApps, tools, and services powered by Convex.",
   keywords: ["Convex ecosystem", "decentralised projects", "dApps", "web3 projects", "lattice ecosystem", "Convex partners"],
-};
+});
 
 export default function Ecosystem() {
   return (

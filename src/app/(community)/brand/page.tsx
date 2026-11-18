@@ -1,3 +1,4 @@
+import { pageMetadata } from '@/lib/metadata';
 import Image from "next/image";
 import { Download, ArrowUpRight, Palette, Type } from "lucide-react";
 import ExtLink from "@/components/ExtLink";
@@ -7,10 +8,10 @@ import CtaSection from "@/components/CtaSection";
 import StructuredData from "@/lib/structured-data";
 import { logoAssets, brandColors, guidelines } from "@/data/brand-assets";
 
-export const metadata = {
+export const metadata = pageMetadata('/brand', {
   title: "Brand Assets",
   description: "Official Convex logos, colours, typography, and brand guidelines for media, presentations, and partner materials.",
-};
+});
 
 export default function Brand() {
   return (

@@ -61,6 +61,10 @@ jobs:
         run: pnpm build
       - name: Verify static export
         run: test -f out/index.html
+      - name: Install browser
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Browser smoke tests
+        run: pnpm test:browser
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:

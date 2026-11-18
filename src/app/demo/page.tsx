@@ -1,3 +1,4 @@
+import { pageMetadata } from '@/lib/metadata';
 import Link from "next/link";
 import Card from "@/components/Card";
 import Hex from "@/components/Hex";
@@ -9,11 +10,11 @@ import { MAIN_CONTENT_ID } from "@/components/SkipLink";
 import { ConvexProvider } from "@/contexts/ConvexContext";
 import { WalletProvider } from "@/contexts/WalletContext";
 
-export const metadata = {
+export const metadata = pageMetadata('/demo', {
   title: "Component Demo",
   description: "Internal showcase of convex.world components.",
   robots: { index: false, follow: false },
-};
+});
 
 export default function Demo() {
   return (

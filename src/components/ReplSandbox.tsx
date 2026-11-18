@@ -68,6 +68,7 @@ export default function ReplSandbox() {
   const inputRef = useRef<HTMLInputElement>(null);
   const outputRef = useRef<HTMLDivElement>(null);
   const accountInfoPopoverRef = useRef<HTMLDivElement>(null);
+  const accountRequest = useRef(0);
   const { convex, setAddress, setKeyPair, address, keyPair, peerUrl } = useConvex();
   const wallet = useWalletOptional();
 
@@ -76,31 +77,30 @@ export default function ReplSandbox() {
     accountDetails?.publicKey &&
     wallet?.publicKeys.some((pk) => norm(pk) === norm(accountDetails.publicKey!));
 
-  // Fetch account details when address or network (peerUrl) changes (debounced)
-  useEffect(() => {
-    const addr = address ?? '';
-    if (!addr) {
-      setAccountDetails(null);
-      setAccountLoading(false);
-      return;
-    }
-    setAccountLoading(true);
-    const t = setTimeout(async () => {
-      const info = await convex.getAccountInfo(addr);
-      setAccountDetails(info);
-      setAccountLoading(false);
-    }, 400);
-    return () => clearTimeout(t);
-  }, [address, convex, peerUrl]);
-
   const refreshAccount = useCallback(async () => {
     const addr = address ?? '';
-    if (!addr) return;
+    if (!addr || convex.getAddress() !== addr || convex.peerUrl !== peerUrl) return;
+    const request = ++accountRequest.current;
     setAccountLoading(true);
     const info = await convex.getAccountInfo(addr);
+    if (request !== accountRequest.current || convex.getAddress() !== addr || convex.peerUrl !== peerUrl) return;
     setAccountDetails(info);
     setAccountLoading(false);
-  }, [address, convex]);
+  }, [address, convex, peerUrl]);
+
+  // Invalidate both debounced and manual refreshes when the account/peer changes.
+  useEffect(() => {
+    const requests = accountRequest;
+    setAccountDetails(null);
+    setAccountLoading(!!address);
+    setShowImportKey(false);
+    setShowAccountInfo(false);
+    const timer = setTimeout(() => { void refreshAccount(); }, 400);
+    return () => {
+      clearTimeout(timer);
+      ++requests.current;
+    };
+  }, [address, peerUrl, refreshAccount]);
 
   const addHistory = useCallback((line: Omit<ReplLine, 'id'>) => {
     setHistory((prev) => [...prev, { ...line, id: prev.length }]);
@@ -123,6 +123,8 @@ export default function ReplSandbox() {
   // connect() when the effect re-runs (e.g. user switches network before first resolves).
   useEffect(() => {
     let cancelled = false;
+    setIsConnected(false);
+    setLastNetworkError(null);
     const bracket = ` [${convex.getPeerHostname()}]`;
 
     const connect = async () => {
@@ -132,6 +134,7 @@ export default function ReplSandbox() {
         setIsConnected(true);
         addHistory({ type: 'system', content: `;; Connected${bracket}` });
       } else {
+        setIsConnected(false);
         addHistory({ type: 'error', content: `;; Could not connect to network — using offline mode${bracket}` });
       }
     };
@@ -171,6 +174,7 @@ export default function ReplSandbox() {
     if (!input.trim() || isExecuting) return;
 
     const trimmed = input.trim();
+    const submittedPeer = peerUrl;
     addHistory({ type: 'input', content: trimmed });
     setCommandHistory((prev) => [...prev, trimmed]);
     setHistoryIndex(-1);
@@ -180,9 +184,9 @@ export default function ReplSandbox() {
     const content = contentFromConvexResponse(resp);
     const isError = !!(resp.errorCode);
 
-    if (isError && (resp.errorCode === 'NETWORK' || resp.errorCode === 'PEER_ERROR')) {
+    if (submittedPeer === convex.peerUrl && isError && (resp.errorCode === 'NETWORK' || resp.errorCode === 'PEER_ERROR')) {
       setLastNetworkError(content || resp.errorCode || 'Network error');
-    } else if (!isError) {
+    } else if (submittedPeer === convex.peerUrl && !isError) {
       setLastNetworkError(null);
     }
 
@@ -254,6 +258,7 @@ export default function ReplSandbox() {
   const handleCreateAccount = async () => {
     if (!wallet || isCreating) return;
     setIsCreating(true);
+    const createdPeer = peerUrl;
     try {
       const kp = KeyPair.generate();
       const pubHex = kp.publicKeyHex;
@@ -263,6 +268,10 @@ export default function ReplSandbox() {
       const res = await convex.createAccount(kp);
       if ('errorCode' in res) {
         addHistory({ type: 'error', content: `;; Create account failed: ${res.errorMessage}` });
+        return;
+      }
+      if (convex.peerUrl !== createdPeer) {
+        addHistory({ type: 'system', content: `;; Created account #${res.address} on ${createdPeer}; switch back to use it.` });
         return;
       }
       setAddress(res.address);

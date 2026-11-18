@@ -1,9 +1,9 @@
+import { SITE_URL as baseUrl } from '@/data/site';
 import type { MetadataRoute } from "next";
 
 export const dynamic = "force-static";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const baseUrl = "https://convex.world";
   const buildDate = new Date();
 
   return [

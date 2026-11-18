@@ -50,3 +50,17 @@ describe('Convex account state', () => {
     expect(await client.transact('(+ 1 2)')).toMatchObject({ errorCode: 'NO_ADDRESS' });
   });
 });
+
+describe('Convex peer errors', () => {
+  it.each(['query', 'transact'] as const)('preserves peer explanations and execution details for %s', async method => {
+    const result = { errorCode: 'FUNDS', value: 'Insufficient balance', info: { juice: 42 } };
+    const fetchMock = vi.fn<typeof fetch>();
+    if (method === 'transact') fetchMock.mockResolvedValueOnce(Response.json({ hash: '01'.repeat(32) }));
+    fetchMock.mockResolvedValueOnce(Response.json(result));
+    vi.stubGlobal('fetch', fetchMock);
+    const client = new Convex();
+    client.setAddress('12');
+    client.setKeyPair(KeyPair.fromSeed('01'.repeat(32)));
+    expect(await client[method]('(+ 1 2)')).toEqual({ ...result, latencyMs: expect.any(Number) });
+  });
+});

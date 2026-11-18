@@ -5323,7 +5323,7 @@ nav .logo {
   background: var(--surface-void);
 }
 
-.network-selector-option[aria-selected="true"] {
+.network-selector-option[aria-pressed="true"] {
   color: var(--accent-primary);
 }
 

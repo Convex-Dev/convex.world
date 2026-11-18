@@ -1,3 +1,4 @@
+import { pageMetadata } from '@/lib/metadata';
 import type { Metadata } from "next";
 import React, { type ReactNode } from "react";
 import type { IconKey } from "@/lib/icons";
@@ -493,8 +494,7 @@ export const superpowers: SuperpowerEntry[] = [
 export function getSuperpowerMetadata(href: string): Metadata {
   const entry = superpowers.find((sp) => sp.href === href);
   if (!entry) throw new Error(`No superpower entry for href "${href}"`);
-  if (entry.metadata) return entry.metadata;
-  return { title: entry.title, description: entry.desc };
+  return pageMetadata(href, entry.metadata ?? { title: entry.title, description: entry.desc });
 }
 
 /**

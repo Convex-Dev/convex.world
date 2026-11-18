@@ -1,3 +1,4 @@
+import { pageMetadata } from '@/lib/metadata';
 import type { Metadata } from "next";
 import Link from "next/link";
 import ExtLink from "@/components/ExtLink";
@@ -5,11 +6,11 @@ import ContentPage from "@/components/ContentPage";
 import StructuredData from "@/lib/structured-data";
 import { superpowers } from "@/data/superpowers";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata('/superpowers', {
   title: "Superpowers — Convex",
   description:
     "The full set of Convex superpowers: lattice technology, convergent consensus, smart economy, decentralised identity, and more.",
-};
+});
 
 const categories: Record<string, string> = {
   overview: "Overview",

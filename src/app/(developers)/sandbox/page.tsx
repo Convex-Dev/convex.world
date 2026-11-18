@@ -1,3 +1,4 @@
+import { pageMetadata } from '@/lib/metadata';
 import Link from "next/link";
 import { Zap, Terminal, Database, MonitorSmartphone, ArrowUpRight } from "lucide-react";
 import ExtLink from "@/components/ExtLink";
@@ -10,11 +11,11 @@ import Section from "@/components/Section";
 import { ConvexProvider } from "@/contexts/ConvexContext";
 import { WalletProvider } from "@/contexts/WalletContext";
 
-export const metadata = {
+export const metadata = pageMetadata('/sandbox', {
   title: "REPL Sandbox",
   description:
     "Experiment with Convex Lisp in a live environment. Execute expressions, define functions, query state, and observe results in real-time.",
-};
+});
 
 export default function SandboxPage() {
   return (

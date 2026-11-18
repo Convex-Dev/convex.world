@@ -1,5 +1,17 @@
 import { describe, it, expect } from "vitest";
-import { resolveTitle, buildSchema, buildBreadcrumbList } from "./structured-data";
+import StructuredData, { resolveTitle, buildSchema, buildBreadcrumbList } from "./structured-data";
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+
+it('escapes script delimiters without changing JSON-LD text', () => {
+  const title = 'Example </script><script>alert(1)</script>';
+  const html = renderToStaticMarkup(createElement(StructuredData, {
+    type: 'WebPage', path: '/example/', metadata: { title },
+  }));
+  expect(html.match(/<script/g)).toHaveLength(1);
+  const json = html.match(/<script[^>]*>([\s\S]*)<\/script>/)?.[1];
+  expect(JSON.parse(json!)[0].name).toBe(title);
+});
 
 describe("resolveTitle", () => {
   it("returns 'Convex' for null/undefined", () => {

@@ -1,3 +1,4 @@
+import { pageMetadata } from '@/lib/metadata';
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import ExtLink from "@/components/ExtLink";
@@ -10,10 +11,10 @@ import StructuredData from "@/lib/structured-data";
 import { tools } from "@/data/tools";
 import { getIcon } from "@/lib/icons";
 
-export const metadata = {
+export const metadata = pageMetadata('/tools', {
   title: "Tools",
   description: "Explore, build, test, and deploy on Convex. CLI tools, SDKs, REPL sandbox, and developer resources.",
-};
+});
 
 export default function Tools() {
   return (

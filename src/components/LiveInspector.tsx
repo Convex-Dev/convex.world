@@ -1,87 +1,45 @@
 'use client';
 
-import { useState, useCallback } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Search, ChevronDown, ChevronRight, Copy, Check } from 'lucide-react';
 import { useConvex } from '@/contexts/ConvexContext';
 
-interface AccountData {
-  address: string;
-  cnsName: string | null;
-  balance: number;
-  memory: number;
-  environment: string | null;
-  error?: string;
-}
+import { inspectAccount, type InspectedAccount } from '@/lib/inspect-account';
+import CVMBalance from './CVMBalance';
 
 export default function LiveInspector() {
-  const { convex } = useConvex();
+  const { convex, peerUrl } = useConvex();
   const [searchQuery, setSearchQuery] = useState('');
-  const [account, setAccount] = useState<AccountData | null>(null);
+  const [account, setAccount] = useState<InspectedAccount | null>(null);
   const [isSourceExpanded, setIsSourceExpanded] = useState(false);
   const [copied, setCopied] = useState(false);
   const [isSearching, setIsSearching] = useState(false);
   const [searchError, setSearchError] = useState<string | null>(null);
 
-  const lookupAccount = useCallback(async (input: string): Promise<AccountData | null> => {
-    const trimmed = input.trim();
-    
-    // Check if it's an address (starts with # or is a number)
-    let address: string;
-    let cnsName: string | null = null;
-    
-    if (trimmed.startsWith('#') || trimmed.startsWith('0x') || /^\d+$/.test(trimmed)) {
-      // Direct address lookup
-      address = trimmed.startsWith('#') ? trimmed.slice(1) : trimmed;
-    } else {
-      // CNS name lookup - try to resolve using @ syntax
-      cnsName = trimmed;
-      const cnsResult = await convex.query(`@${trimmed}`);
-      if (cnsResult.errorCode || cnsResult.value === null || cnsResult.value === undefined) {
-        return null;
-      }
-      address = String(cnsResult.value).replace('#', '');
-    }
-    
-    // Single combined query for balance and account info
-    // Uses vector syntax per Mike's recommendation to minimize API calls
-    const combinedResult = await convex.query(`[(balance ${address}) (account ${address})]`);
-    
-    let balance = 0;
-    let memory = 0;
-    let environment: string | null = null;
-    
-    if (Array.isArray(combinedResult.value) && combinedResult.value.length >= 2) {
-      const [balanceVal, accountInfo] = combinedResult.value;
-      balance = typeof balanceVal === 'number' ? balanceVal : 0;
-      
-      if (accountInfo && typeof accountInfo === 'object') {
-        const info = accountInfo as Record<string, unknown>;
-        memory = typeof info.memory === 'number' ? info.memory : 0;
-        if (info.environment) {
-          environment = JSON.stringify(info.environment, null, 2);
-        }
-      }
-    }
-    
-    return {
-      address: String(address),
-      cnsName,
-      balance,
-      memory,
-      environment,
-    };
-  }, [convex]);
+  const requestId = useRef(0);
+  useEffect(() => {
+    const requests = requestId;
+    setAccount(null);
+    setSearchError(null);
+    setIsSearching(false);
+    setCopied(false);
+    return () => { ++requests.current; };
+  }, [peerUrl]);
 
   const handleSearch = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!searchQuery.trim() || isSearching) return;
     
+    const request = ++requestId.current;
+    const current = () => request === requestId.current && convex.peerUrl === peerUrl;
+    setCopied(false);
     setIsSearching(true);
     setSearchError(null);
     setAccount(null);
     
     try {
-      const result = await lookupAccount(searchQuery);
+      const result = await inspectAccount(convex, searchQuery);
+      if (!current()) return;
       if (result) {
         setAccount(result);
         setIsSourceExpanded(false);
@@ -89,17 +47,21 @@ export default function LiveInspector() {
         setSearchError('Account not found');
       }
     } catch (err) {
-      setSearchError(err instanceof Error ? err.message : 'Lookup failed');
+      if (current()) setSearchError(err instanceof Error ? err.message : 'Lookup failed');
     } finally {
-      setIsSearching(false);
+      if (current()) setIsSearching(false);
     }
   };
 
-  const copyAddress = () => {
+  const copyAddress = async () => {
     if (account) {
-      navigator.clipboard.writeText(account.address);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+      try {
+        await navigator.clipboard.writeText(`#${account.address}`);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+      } catch {
+        setCopied(false);
+      }
     }
   };
 
@@ -121,9 +83,10 @@ export default function LiveInspector() {
         <Search size={16} className="inspector-search-icon" />
         <input
           type="text"
+          aria-label="Account address or CNS name"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          placeholder="Address (e.g., 9, 12) or account number"
+          placeholder="Account number or CNS name"
           className="inspector-input"
         />
         <button type="submit" className="inspector-search-btn" disabled={isSearching}>
@@ -132,7 +95,7 @@ export default function LiveInspector() {
       </form>
 
       {searchError && (
-        <div className="inspector-error">
+        <div className="inspector-error" role="alert">
           <p>{searchError}</p>
         </div>
       )}
@@ -142,7 +105,7 @@ export default function LiveInspector() {
           <div className="inspector-identity">
             <div className="inspector-address-row">
               <code className="inspector-address">#{account.address}</code>
-              <button onClick={copyAddress} className="inspector-copy" title="Copy address">
+              <button onClick={copyAddress} className="inspector-copy" title="Copy address" aria-label="Copy account address">
                 {copied ? <Check size={14} /> : <Copy size={14} />}
               </button>
             </div>
@@ -154,11 +117,11 @@ export default function LiveInspector() {
           <div className="inspector-stats">
             <div className="inspector-stat">
               <span className="inspector-stat-label">Balance</span>
-              <span className="inspector-stat-value">{formatNumber(account.balance)}</span>
+              <span className="inspector-stat-value"><CVMBalance value={account.balance} /> CVM</span>
             </div>
             <div className="inspector-stat">
-              <span className="inspector-stat-label">Memory</span>
-              <span className="inspector-stat-value">{formatNumber(account.memory)} bytes</span>
+              <span className="inspector-stat-label">Memory allowance</span>
+              <span className="inspector-stat-value">{account.memoryAllowance === null ? '—' : `${formatNumber(account.memoryAllowance)} bytes`}</span>
             </div>
           </div>
 
@@ -167,6 +130,7 @@ export default function LiveInspector() {
               <button 
                 onClick={() => setIsSourceExpanded(!isSourceExpanded)}
                 className="inspector-source-toggle"
+                aria-expanded={isSourceExpanded}
               >
                 {isSourceExpanded ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
                 <span>Environment</span>
