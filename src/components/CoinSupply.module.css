@@ -1,0 +1,21 @@
+.stat {
+  text-align: center;
+}
+
+.value {
+  display: block;
+  font-family: var(--font-mono, monospace);
+  font-size: var(--text-2xl, 1.5rem);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--viz-ink-primary, #6AAAEE);
+  line-height: 1.1;
+}
+
+.label {
+  display: block;
+  font-family: var(--font-body, sans-serif);
+  font-size: 0.875rem;
+  color: var(--color-text-tertiary, #9AA6BA);
+  margin-top: var(--space-1, 0.25rem);
+}

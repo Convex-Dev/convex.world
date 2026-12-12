@@ -1,50 +1,58 @@
-'use client';
+"use client";
 
-import { useState, useEffect, useCallback, useRef } from 'react';
-import { useConvex } from '@/contexts/ConvexContext';
+import { useState, useEffect, useCallback, useRef } from "react";
+import { Activity, WifiOff } from "lucide-react";
+import { useConvex } from "@/contexts/ConvexContext";
+import { useVizLifecycle } from "@/lib/use-viz-lifecycle";
+import styles from "./LiveProofOfLife.module.css";
 
-interface StatValue {
-  current: number;
-  target: number;
-  format: (val: number) => string;
+interface MetricValues {
+  state: number;
+  juice: number;
+  green: number;
+  finality: number;
+}
+
+const INITIAL_METRICS: MetricValues = {
+  state: 0,
+  juice: 0,
+  green: 100,
+  finality: 0,
+};
+
+const TWEEN_DURATION_MS = 260;
+
+const INTEGER_FORMAT = new Intl.NumberFormat("en-GB", {
+  maximumFractionDigits: 0,
+});
+
+function formatState(v: number): string {
+  return v > 0 ? INTEGER_FORMAT.format(Math.floor(v / 1000)) : "—";
+}
+
+function formatJuice(v: number): string {
+  return INTEGER_FORMAT.format(Math.floor(v));
+}
+
+function formatFinality(v: number): string {
+  return `${Math.round(v)}ms`;
 }
 
 export default function LiveProofOfLife() {
   const { convex } = useConvex();
-  const [stats, setStats] = useState<Record<string, StatValue>>({
-    // Global State - derived from timestamp progression  
-    state: { 
-      current: 0, 
-      target: 0, 
-      format: (v) => v > 0 ? Math.floor(v / 1000).toLocaleString() : '—'
-    },
-    // Juice Price - shows network compute cost
-    juice: { 
-      current: 0, 
-      target: 0, 
-      format: (v) => v.toLocaleString()
-    },
-    // Green consensus - Convex has lowest energy consumption per transaction
-    green: { 
-      current: 100, 
-      target: 100, 
-      format: () => '100%'
-    },
-    // Finality - deterministic, not probabilistic like PoS chains
-    finality: { 
-      current: 0, 
-      target: 0, 
-      format: (v) => `${Math.round(v)}ms` 
-    },
-  });
+  const containerRef = useRef<HTMLDivElement>(null);
+  const { isVisible, isTabVisible, reduceMotion } = useVizLifecycle(containerRef);
 
+  const [targets, setTargets] = useState<MetricValues>(INITIAL_METRICS);
+  const [display, setDisplay] = useState<MetricValues>(INITIAL_METRICS);
   const [pulseKey, setPulseKey] = useState(0);
   const [isConnected, setIsConnected] = useState(false);
 
-  // Fetch real network metrics with single combined query
+  const displayRef = useRef<MetricValues>(INITIAL_METRICS);
+
   const fetchStatus = useCallback(async () => {
     try {
-      const result = await convex.query('[*timestamp* *juice-price*]') as {
+      const result = (await convex.query("[*timestamp* *juice-price*]")) as {
         value?: unknown[];
         peerLatencyMs?: number;
         errorCode?: string;
@@ -52,17 +60,16 @@ export default function LiveProofOfLife() {
 
       if (Array.isArray(result.value) && result.value.length >= 2) {
         const [timestamp, juicePrice] = result.value;
-        // Use server-side peer latency for accurate finality measurement
         const latency = result.peerLatencyMs ?? 0;
-        
+
         setIsConnected(true);
-        setStats(prev => ({
-          state: { ...prev.state, target: timestamp as number },
-          juice: { ...prev.juice, target: juicePrice as number },
-          green: { ...prev.green, target: 100 },
-          finality: { ...prev.finality, target: latency },
-        }));
-        setPulseKey(k => k + 1);
+        setTargets({
+          state: typeof timestamp === "number" ? timestamp : 0,
+          juice: typeof juicePrice === "number" ? juicePrice : 0,
+          green: 100,
+          finality: latency,
+        });
+        setPulseKey((k) => k + 1);
       } else {
         setIsConnected(false);
       }
@@ -71,69 +78,101 @@ export default function LiveProofOfLife() {
     }
   }, [convex]);
 
-  // Initial fetch and polling
+  // Poll every 15s only while the strip is on-screen and the tab is active.
   useEffect(() => {
+    if (!isVisible || !isTabVisible) return;
+
     fetchStatus();
-    const interval = setInterval(fetchStatus, 15000); // Poll every 15 seconds
+    const interval = setInterval(fetchStatus, 15000);
     return () => clearInterval(interval);
-  }, [fetchStatus]);
+  }, [fetchStatus, isVisible, isTabVisible]);
 
-  const rafRef = useRef(0);
-
-  // Animate values towards targets
+  // Bounded 260ms ease-out tween when target metrics update; snaps under reduced motion.
   useEffect(() => {
-    const animate = () => {
-      setStats(prev => {
-        const updated = { ...prev };
-        let changed = false;
+    if (reduceMotion) {
+      displayRef.current = targets;
+      setDisplay(targets);
+      return;
+    }
 
-        for (const key of Object.keys(updated)) {
-          const stat = updated[key];
-          const diff = stat.target - stat.current;
-          if (Math.abs(diff) > 0.1) {
-            updated[key] = { ...stat, current: stat.current + diff * 0.1 };
-            changed = true;
-          } else if (stat.current !== stat.target) {
-            updated[key] = { ...stat, current: stat.target };
-            changed = true;
-          }
-        }
+    const from = displayRef.current;
+    const same =
+      from.state === targets.state &&
+      from.juice === targets.juice &&
+      from.green === targets.green &&
+      from.finality === targets.finality;
+    if (same) return;
 
-        return changed ? updated : prev;
-      });
-      rafRef.current = requestAnimationFrame(animate);
+    let rafId = 0;
+    const startTime = performance.now();
+
+    const step = (now: number) => {
+      const raw = Math.min((now - startTime) / TWEEN_DURATION_MS, 1);
+      const eased = 1 - Math.pow(1 - raw, 3);
+
+      const next: MetricValues = {
+        state: from.state + (targets.state - from.state) * eased,
+        juice: from.juice + (targets.juice - from.juice) * eased,
+        green: from.green + (targets.green - from.green) * eased,
+        finality: from.finality + (targets.finality - from.finality) * eased,
+      };
+      displayRef.current = next;
+      setDisplay(next);
+
+      if (raw < 1) {
+        rafId = requestAnimationFrame(step);
+      }
     };
-    rafRef.current = requestAnimationFrame(animate);
 
-    return () => cancelAnimationFrame(rafRef.current);
-  }, []);
+    rafId = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(rafId);
+  }, [targets, reduceMotion]);
 
   return (
-    <div className="proof-of-life">
-      <div className="pol-status">
-        <span className={`pol-indicator ${isConnected ? '' : 'pol-disconnected'}`} key={pulseKey} />
-        <span className="pol-status-text">{isConnected ? 'Online' : 'Offline'}</span>
+    <div ref={containerRef} className={styles.strip}>
+      {pulseKey > 0 && !reduceMotion && (
+        <span
+          key={pulseKey}
+          className={`${styles.heartbeatBar} ${styles.heartbeatBarActive}`}
+          aria-hidden="true"
+        />
+      )}
+
+      <div className={styles.status} role="status" aria-live="polite">
+        {isConnected ? (
+          <Activity size={16} strokeWidth={1.75} className={styles.statusIcon} aria-hidden="true" />
+        ) : (
+          <WifiOff
+            size={16}
+            strokeWidth={1.75}
+            className={`${styles.statusIcon} ${styles.statusIconOffline}`}
+            aria-hidden="true"
+          />
+        )}
+        <span className={`${styles.statusText}${isConnected ? "" : ` ${styles.statusTextOffline}`}`}>
+          {isConnected ? "Online" : "Offline"}
+        </span>
       </div>
-      
-      <div className="pol-metrics">
-        <div className="pol-item">
-          <div className="pol-label">Consensus State</div>
-          <div className="pol-value">{stats.state.format(stats.state.current)}</div>
+
+      <div className={styles.metrics}>
+        <div className={styles.item}>
+          <div className={styles.label}>Consensus State</div>
+          <div className={styles.value}>{formatState(display.state)}</div>
         </div>
-        
-        <div className="pol-item">
-          <div className="pol-label">Compute Cost</div>
-          <div className="pol-value">{stats.juice.format(Math.floor(stats.juice.current))}</div>
+
+        <div className={styles.item}>
+          <div className={styles.label}>Compute Cost</div>
+          <div className={styles.value}>{formatJuice(display.juice)}</div>
         </div>
-        
-        <div className="pol-item">
-          <div className="pol-label">Energy Efficiency</div>
-          <div className="pol-value">{stats.green.format(stats.green.current)}</div>
+
+        <div className={styles.item}>
+          <div className={styles.label}>Energy Efficiency</div>
+          <div className={styles.value}>100%</div>
         </div>
-        
-        <div className="pol-item">
-          <div className="pol-label">Query Latency</div>
-          <div className="pol-value">{stats.finality.format(stats.finality.current)}</div>
+
+        <div className={styles.item}>
+          <div className={styles.label}>Query Latency</div>
+          <div className={styles.value}>{formatFinality(display.finality)}</div>
         </div>
       </div>
     </div>

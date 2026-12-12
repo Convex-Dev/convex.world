@@ -1,0 +1,190 @@
+.panel {
+  background: var(--surface-elevated, #161B24);
+  border-radius: var(--radius-lg, 8px);
+  padding: var(--space-6, 1.5rem);
+  position: relative;
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3, 0.75rem);
+  margin-bottom: var(--space-6, 1.5rem);
+}
+
+.heading {
+  font-family: var(--font-mono, monospace);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--color-text-primary, #F5F7FA);
+  margin: 0;
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2, 0.5rem);
+  font-family: var(--font-mono, monospace);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--viz-signal-consensus, #93D500);
+}
+
+.statusIcon {
+  flex-shrink: 0;
+}
+
+.statusLabel {
+  text-box: trim-both cap alphabetic;
+}
+
+@supports not (text-box: trim-both cap alphabetic) {
+  .statusIcon,
+  .infoIcon {
+    transform: translateY(-0.5px);
+  }
+}
+
+.grid {
+  display: grid;
+  gap: var(--space-6, 1.5rem);
+}
+
+.gauge {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2, 0.5rem);
+}
+
+.gaugeHeader {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-2, 0.5rem);
+}
+
+.gaugeLabel {
+  font-family: var(--font-body, sans-serif);
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--color-text-secondary, #BAC3D1);
+}
+
+.gaugeValue {
+  font-family: var(--font-mono, monospace);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.toneJuice {
+  color: var(--viz-signal-juice, #E0CC00);
+}
+
+.toneMemory {
+  color: var(--viz-signal-consensus, #93D500);
+}
+
+.tonePrimary {
+  color: var(--viz-ink-primary, #6AAAEE);
+}
+
+.gaugeUnit {
+  font-size: 0.8125rem;
+  font-weight: 400;
+  color: var(--color-text-tertiary, #9AA6BA);
+}
+
+.track {
+  position: relative;
+  height: 8px;
+  background: var(--surface-interactive, #1F2633);
+  border-radius: var(--radius-sm, 4px);
+  overflow: hidden;
+}
+
+.fill {
+  width: 100%;
+  height: 100%;
+  border-radius: var(--radius-sm, 4px);
+  transform-origin: left center;
+  transition: transform 260ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.fillJuice {
+  background: var(--viz-signal-juice, #E0CC00);
+}
+
+.fillMemory {
+  background: var(--viz-signal-consensus, #93D500);
+}
+
+.fillPrimary {
+  background: var(--viz-ink-primary, #6AAAEE);
+}
+
+.markers {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.marker {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--surface-elevated, #161B24);
+  opacity: 0.8;
+}
+
+.limits {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-mono, monospace);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-tertiary, #9AA6BA);
+}
+
+.info {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3, 0.75rem) var(--space-6, 1.5rem);
+  margin-top: var(--space-6, 1.5rem);
+}
+
+.infoItem {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2, 0.5rem);
+  font-size: 0.875rem;
+  color: var(--color-text-secondary, #BAC3D1);
+}
+
+.infoIcon {
+  flex-shrink: 0;
+}
+
+.infoText {
+  text-box: trim-both cap alphabetic;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fill {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .panel,
+  .track {
+    border: 1px solid CanvasText;
+  }
+  .fill {
+    background: Highlight;
+  }
+}

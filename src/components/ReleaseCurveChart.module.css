@@ -1,0 +1,189 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3, 0.75rem);
+  width: 100%;
+}
+
+.readout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3, 0.75rem) var(--space-6, 1.5rem);
+  padding: var(--space-3, 0.75rem) var(--space-4, 1rem);
+  background: var(--surface-base, #0E1117);
+  border-radius: var(--radius-md, 6px);
+}
+
+.readoutItem {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2, 0.5rem);
+}
+
+.readoutLabel {
+  font-family: var(--font-body, sans-serif);
+  font-size: 0.875rem;
+  color: var(--color-text-tertiary, #9AA6BA);
+}
+
+.readoutValue {
+  font-family: var(--font-mono, monospace);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-primary, #F5F7FA);
+}
+
+.readoutSupply {
+  font-family: var(--font-mono, monospace);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-secondary, #BAC3D1);
+}
+
+.readoutPrice {
+  font-family: var(--font-mono, monospace);
+  font-size: 1rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--viz-ink-primary, #6AAAEE);
+}
+
+.chartWrap {
+  position: relative;
+  width: 100%;
+  border-radius: var(--radius-md, 6px);
+  touch-action: pan-y;
+}
+
+.chartWrap:focus-visible {
+  outline: 2px solid var(--color-focus-ring, #6AAAEE);
+  outline-offset: 2px;
+}
+
+.svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  user-select: none;
+  cursor: crosshair;
+}
+
+.gridLine {
+  stroke: var(--viz-ink-subtle, rgba(106, 170, 238, 0.22));
+  stroke-width: 1;
+}
+
+.axisLine {
+  stroke: var(--viz-ink-axis, rgba(184, 216, 235, 0.38));
+  stroke-width: 1.25;
+}
+
+.asymptoteLine {
+  stroke: var(--viz-ink-axis, rgba(184, 216, 235, 0.38));
+  stroke-width: 1;
+  stroke-dasharray: 4 4;
+}
+
+.areaFill {
+  fill: var(--viz-area-tint, rgba(106, 170, 238, 0.10));
+}
+
+.curveStroke {
+  fill: none;
+  stroke: var(--viz-ink-primary, #6AAAEE);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.milestoneRing {
+  fill: var(--viz-surface-node, #161B24);
+  stroke: var(--viz-ink-primary, #6AAAEE);
+  stroke-width: 2;
+}
+
+.milestoneText {
+  font-family: var(--font-mono, monospace);
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+  fill: var(--color-text-secondary, #BAC3D1);
+}
+
+.crosshair {
+  stroke: var(--viz-ink-axis, rgba(184, 216, 235, 0.38));
+  stroke-width: 1;
+  stroke-dasharray: 2 3;
+}
+
+.activePointOuter {
+  fill: var(--viz-surface-node, #161B24);
+  stroke: var(--viz-ink-primary, #6AAAEE);
+  stroke-width: 2.25;
+}
+
+.activePointInner {
+  fill: var(--viz-ink-strong, #B8D8EB);
+}
+
+.tickLabel {
+  font-family: var(--font-mono, monospace);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  fill: var(--color-text-tertiary, #9AA6BA);
+}
+
+.axisTitle {
+  font-family: var(--font-sans, sans-serif);
+  font-size: 12px;
+  font-weight: 500;
+  fill: var(--color-text-secondary, #BAC3D1);
+}
+
+.capLabel {
+  font-family: var(--font-mono, monospace);
+  font-size: 10.5px;
+  fill: var(--color-text-tertiary, #9AA6BA);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (forced-colors: active) {
+  .svg {
+    forced-color-adjust: none;
+  }
+  .curveStroke,
+  .activePointOuter,
+  .milestoneRing {
+    stroke: Highlight;
+  }
+  .activePointInner {
+    fill: Highlight;
+  }
+  .axisLine,
+  .asymptoteLine,
+  .crosshair {
+    stroke: CanvasText;
+  }
+  .tickLabel,
+  .axisTitle,
+  .milestoneText,
+  .capLabel {
+    fill: CanvasText;
+  }
+  .areaFill {
+    fill: transparent;
+  }
+}
