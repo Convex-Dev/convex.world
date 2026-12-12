@@ -1,59 +1,69 @@
 "use client";
 
-import { useRef, useEffect, useState } from "react";
-import { usePrefersReducedMotion } from "@/lib/reduced-motion";
+import { useEffect, useRef } from "react";
+import { readVizPalette, useVizLifecycle } from "@/lib/use-viz-lifecycle";
+import styles from "./CposHexAnimation.module.css";
 
-/**
- * Animated hexagon graphic for the CPoS hero — grid-aligned.
- *
- * Vertices snap to background grid intersections (50px lattice).
- * Grid offsets from center (in grid units):
- *   (0,-4), (4,-2), (4,2), (0,4), (-4,2), (-4,-2)
- *
- * Visually represents Convergent Proof of Stake:
- *  1. Gossip signals travel between PEERS along hexagon edges
- *  2. Spoke signals flow bidirectionally (peer ↔ consensus)
- *  3. Convergence cycle: peers align, center glows, then drift repeats
- */
-
+const SVG_NS = "http://www.w3.org/2000/svg";
+const VB = 424;
+const CX = VB / 2;
+const CY = VB / 2;
 const GRID = 50;
+const DARK_CPOS_BLUE = "#7CA3DC";
 
-// Vertex offsets in grid units — forms a hexagonal shape on the square grid
-const VERTEX_OFFSETS: [number, number][] = [
-  [0, -4],   // top
-  [4, -2],   // upper-right
-  [4, 2],    // lower-right
-  [0, 4],    // bottom
-  [-4, 2],   // lower-left
-  [-4, -2],  // upper-left
+// Grid-aligned hexagonal vertex offsets around the central consensus core.
+const VERTEX_OFFSETS: readonly [number, number][] = [
+  [0, -4],
+  [4, -2],
+  [4, 2],
+  [0, 4],
+  [-4, 2],
+  [-4, -2],
 ];
 
-// All directed gossip links — every node sends AND receives
-const GOSSIP_SEQUENCE: [number, number][] = [
-  [0, 1], [2, 3], [4, 5],
-  [1, 2], [3, 4], [5, 0],
-  [1, 0], [3, 2], [5, 4],
-  [2, 1], [4, 3], [0, 5],
+interface Pt {
+  x: number;
+  y: number;
+}
+
+const CENTER: Pt = { x: CX, y: CY };
+const VERTICES: readonly Pt[] = VERTEX_OFFSETS.map(([dx, dy]) => ({
+  x: CX + dx * GRID,
+  y: CY + dy * GRID,
+}));
+const POLYGON_POINTS = VERTICES.map((v) => `${v.x},${v.y}`).join(" ");
+
+// Directed gossip links around the hexagon so every peer both sends and receives.
+const GOSSIP_SEQUENCE: readonly [number, number][] = [
+  [0, 1],
+  [2, 3],
+  [4, 5],
+  [1, 2],
+  [3, 4],
+  [5, 0],
+  [1, 0],
+  [3, 2],
+  [5, 4],
+  [2, 1],
+  [4, 3],
+  [0, 5],
 ];
 
-// Gossip signals (along edges between peers)
 const GOSSIP_DURATION = 1.4;
 const GOSSIP_INTERVAL = 0.5;
 const SIGNAL_RADIUS = 2.5;
 
-// Spoke signals (bidirectional: peer ↔ consensus state)
 const SPOKE_DURATION = 1.0;
 const SPOKE_INTERVAL = 0.8;
 const SPOKE_SIGNAL_RADIUS = 2;
 
-// Convergence cycle
 const CYCLE_PERIOD = 6.0;
+const INITIAL_SIM_TIME = CYCLE_PERIOD * 0.5;
+const REDUCED_MOTION_TIME = CYCLE_PERIOD * 0.65;
 const NODE_BASE_R = 4;
 const NODE_MAX_R = 6;
 const CENTER_BASE_R = 5;
 const CENTER_MAX_R = 8;
-
-interface Pt { x: number; y: number }
 
 interface GossipSignal {
   fromIdx: number;
@@ -67,253 +77,384 @@ interface SpokeSignal {
   startTime: number;
 }
 
+interface CposTheme {
+  outlineColor: string;
+  outlineOpacity: number;
+  spokeColor: string;
+  spokeOpacity: number;
+  peerColor: string;
+  centerColor: string;
+  signalColor: string;
+  peerBaseOpacity: number;
+  peerRangeOpacity: number;
+  peerWaveOpacity: number;
+  centerBaseOpacity: number;
+  centerRangeOpacity: number;
+  gossipPeakOpacity: number;
+  spokePeakOpacity: number;
+}
+
+interface SimState {
+  simTime: number;
+  nextGossip: number;
+  gossipIdx: number;
+  nextSpoke: number;
+  spokeIdx: number;
+  signals: GossipSignal[];
+  signalEls: SVGCircleElement[];
+  spokeSignals: SpokeSignal[];
+  spokeEls: SVGCircleElement[];
+  pool: SVGCircleElement[];
+}
+
+function clamp01(v: number): number {
+  return v < 0 ? 0 : v > 1 ? 1 : v;
+}
+
+function convergenceAt(elapsed: number): number {
+  const cyclePhase = (elapsed % CYCLE_PERIOD) / CYCLE_PERIOD;
+  if (cyclePhase < 0.6) return Math.pow(cyclePhase / 0.6, 1.5);
+  if (cyclePhase < 0.75) return 1.0;
+  return 1.0 - Math.pow((cyclePhase - 0.75) / 0.25, 2);
+}
+
+function resolveCposTheme(el: Element | null): CposTheme {
+  const palette = readVizPalette(el);
+  const forcedColors = window.matchMedia("(forced-colors: active)").matches;
+  const highContrast = window.matchMedia("(prefers-contrast: more)").matches;
+  const boost = highContrast ? 0.14 : 0;
+
+  if (forcedColors) {
+    return {
+      outlineColor: "CanvasText",
+      outlineOpacity: 0.75,
+      spokeColor: "CanvasText",
+      spokeOpacity: 0.55,
+      peerColor: "CanvasText",
+      centerColor: "Highlight",
+      signalColor: "Highlight",
+      peerBaseOpacity: 0.65,
+      peerRangeOpacity: 0.35,
+      peerWaveOpacity: 0.1,
+      centerBaseOpacity: 0.7,
+      centerRangeOpacity: 0.3,
+      gossipPeakOpacity: 1,
+      spokePeakOpacity: 0.9,
+    };
+  }
+
+  if (palette.isLight) {
+    return {
+      outlineColor: palette.inkPrimary,
+      outlineOpacity: Math.min(0.28 + boost, 1),
+      spokeColor: palette.inkPrimary,
+      spokeOpacity: Math.min(0.18 + boost, 1),
+      peerColor: palette.inkPrimary,
+      centerColor: palette.inkStrong,
+      signalColor: palette.inkPrimary,
+      peerBaseOpacity: Math.min(0.42 + boost, 1),
+      peerRangeOpacity: 0.48,
+      peerWaveOpacity: 0.16,
+      centerBaseOpacity: Math.min(0.36 + boost, 1),
+      centerRangeOpacity: 0.58,
+      gossipPeakOpacity: Math.min(0.84 + boost, 1),
+      spokePeakOpacity: Math.min(0.6 + boost, 1),
+    };
+  }
+
+  return {
+    outlineColor: palette.inkMuted,
+    outlineOpacity: Math.min(0.2 + boost, 1),
+    spokeColor: palette.inkMuted,
+    spokeOpacity: Math.min(0.14 + boost, 1),
+    peerColor: DARK_CPOS_BLUE,
+    centerColor: DARK_CPOS_BLUE,
+    signalColor: DARK_CPOS_BLUE,
+    peerBaseOpacity: Math.min(0.3 + boost, 1),
+    peerRangeOpacity: 0.5,
+    peerWaveOpacity: 0.2,
+    centerBaseOpacity: Math.min(0.22 + boost, 1),
+    centerRangeOpacity: 0.68,
+    gossipPeakOpacity: Math.min(0.72 + boost, 1),
+    spokePeakOpacity: Math.min(0.48 + boost, 1),
+  };
+}
+
 export default function CposHexAnimation() {
   const containerRef = useRef<HTMLDivElement>(null);
-  const svgRef = useRef<SVGSVGElement>(null);
-  const [layout, setLayout] = useState<{ center: Pt; vertices: Pt[]; w: number; h: number } | null>(null);
-  const reduceMotion = usePrefersReducedMotion();
+  const outlineRef = useRef<SVGPolygonElement>(null);
+  const spokesGroupRef = useRef<SVGGElement>(null);
+  const peersGroupRef = useRef<SVGGElement>(null);
+  const centerRef = useRef<SVGCircleElement>(null);
+  const signalsGroupRef = useRef<SVGGElement>(null);
+  const simRef = useRef<SimState | null>(null);
+  const { shouldAnimate, reduceMotion, themeTick } = useVizLifecycle(containerRef);
 
-  // Measure container and snap to grid
   useEffect(() => {
-    function calc() {
-      const el = containerRef.current;
-      if (!el) return;
-      const rect = el.getBoundingClientRect();
-      const vw = document.documentElement.clientWidth;
-      const vh = document.documentElement.clientHeight;
+    const signalsGroup = signalsGroupRef.current;
+    if (!signalsGroup) return;
 
-      const cx = rect.width / 2;
-      const cy = rect.height / 2;
-
-      let snapX: number;
-      let snapY: number;
-
-      if (vw < 768) {
-        // On mobile, center precisely — grid alignment isn't visible
-        snapX = cx;
-        snapY = cy;
-      } else {
-        // On desktop, snap to grid intersection nearest to container center
-        const phaseX = (((vw / 2 - 25 - rect.left) % GRID) + GRID) % GRID;
-        const phaseY = (((vh / 2 - 25 - rect.top) % GRID) + GRID) % GRID;
-        snapX = phaseX + Math.round((cx - phaseX) / GRID) * GRID;
-        snapY = phaseY + Math.round((cy - phaseY) / GRID) * GRID;
-      }
-
-      const center = { x: snapX, y: snapY };
-      const vertices = VERTEX_OFFSETS.map(([dx, dy]) => ({
-        x: snapX + dx * GRID,
-        y: snapY + dy * GRID,
-      }));
-
-      setLayout({ center, vertices, w: rect.width, h: rect.height });
-    }
-
-    calc();
-    window.addEventListener("resize", calc);
-    return () => window.removeEventListener("resize", calc);
-  }, []);
-
-  // Animation
-  useEffect(() => {
-    if (!layout || !svgRef.current) return;
-    const svg = svgRef.current;
-    const { center, vertices } = layout;
-
-    const peerEls = svg.querySelectorAll<SVGCircleElement>(".cpos-peer-node");
-    const centerEl = svg.querySelector<SVGCircleElement>(".cpos-center-node");
-
-    const signals: GossipSignal[] = [];
-    const signalEls: SVGCircleElement[] = [];
-    const spokeSignals: SpokeSignal[] = [];
-    const spokeEls: SVGCircleElement[] = [];
-    const pool: SVGCircleElement[] = [];
-
-    const t0 = performance.now() / 1000;
-    let nextGossip = t0 + 0.2;
-    let gossipIdx = 0;
-    let nextSpoke = t0 + 0.6;
-    let spokeIdx = 0;
-
-    function getEl(r: number): SVGCircleElement {
-      if (pool.length > 0) {
-        const el = pool.pop()!;
-        el.setAttribute("r", String(r));
-        return el;
-      }
-      const el = document.createElementNS("http://www.w3.org/2000/svg", "circle");
-      el.setAttribute("r", String(r));
-      el.setAttribute("fill", "rgba(124,163,220,0.7)");
-      svg.appendChild(el);
-      return el;
-    }
-
-    let raf: number;
-    function loop() {
-      const now = performance.now() / 1000;
-      // With reduced motion, hold the converged state as a still image
-      const elapsed = reduceMotion ? CYCLE_PERIOD * 0.65 : now - t0;
-
-      // --- Convergence cycle ---
-      const cyclePhase = (elapsed % CYCLE_PERIOD) / CYCLE_PERIOD;
-      const convergence = cyclePhase < 0.6
-        ? Math.pow(cyclePhase / 0.6, 1.5)
-        : cyclePhase < 0.75
-          ? 1.0
-          : 1.0 - Math.pow((cyclePhase - 0.75) / 0.25, 2);
-
-      // Update peer nodes
-      for (let i = 0; i < peerEls.length; i++) {
-        const peer = peerEls[i];
-        const peerPhase = Math.sin(elapsed * 1.5 + i * 1.047) * (1 - convergence);
-        const brightness = 0.3 + 0.5 * convergence + 0.2 * peerPhase;
-        const r = NODE_BASE_R + (NODE_MAX_R - NODE_BASE_R) * convergence;
-        peer.setAttribute("r", r.toFixed(2));
-        peer.setAttribute("fill", `rgba(124,163,220,${brightness.toFixed(3)})`);
-      }
-
-      // Update center consensus node
-      if (centerEl) {
-        const centerBrightness = 0.2 + 0.7 * convergence;
-        const centerR = CENTER_BASE_R + (CENTER_MAX_R - CENTER_BASE_R) * convergence;
-        centerEl.setAttribute("r", centerR.toFixed(2));
-        centerEl.setAttribute("fill", `rgba(124,163,220,${centerBrightness.toFixed(3)})`);
-      }
-
-      // A still image has no signals in flight
-      if (reduceMotion) return;
-
-      // --- Gossip signals along edges ---
-      const gossipRate = GOSSIP_INTERVAL * (1.2 - 0.7 * convergence);
-      while (now >= nextGossip) {
-        const [from, to] = GOSSIP_SEQUENCE[gossipIdx % GOSSIP_SEQUENCE.length];
-        signals.push({ fromIdx: from, toIdx: to, startTime: nextGossip });
-        signalEls.push(getEl(SIGNAL_RADIUS));
-        gossipIdx++;
-        nextGossip += gossipRate;
-      }
-
-      for (let i = signals.length - 1; i >= 0; i--) {
-        const sig = signals[i];
-        const t = (now - sig.startTime) / GOSSIP_DURATION;
-        if (t >= 1) {
-          signalEls[i].setAttribute("opacity", "0");
-          pool.push(signalEls[i]);
-          // Swap-and-pop: O(1) removal
-          const last = signals.length - 1;
-          if (i < last) { signals[i] = signals[last]; signalEls[i] = signalEls[last]; }
-          signals.pop(); signalEls.pop();
-          continue;
-        }
-        const ease = 1 - Math.pow(1 - t, 3);
-        const from = vertices[sig.fromIdx];
-        const to = vertices[sig.toIdx];
-        const x = from.x + (to.x - from.x) * ease;
-        const y = from.y + (to.y - from.y) * ease;
-        const opacity = Math.min(t * 5, 1) * Math.min((1 - t) * 4, 1) * 0.7;
-        signalEls[i].setAttribute("cx", x.toFixed(1));
-        signalEls[i].setAttribute("cy", y.toFixed(1));
-        signalEls[i].setAttribute("opacity", opacity.toFixed(3));
-      }
-
-      // --- Spoke signals (bidirectional) ---
-      while (now >= nextSpoke) {
-        const peerIdx = spokeIdx % 6;
-        const inward = convergence < 0.8;
-        spokeSignals.push({ peerIdx, inward, startTime: nextSpoke });
-        spokeEls.push(getEl(SPOKE_SIGNAL_RADIUS));
-        spokeIdx++;
-        nextSpoke += SPOKE_INTERVAL;
-      }
-
-      for (let i = spokeSignals.length - 1; i >= 0; i--) {
-        const sig = spokeSignals[i];
-        const t = (now - sig.startTime) / SPOKE_DURATION;
-        if (t >= 1) {
-          spokeEls[i].setAttribute("opacity", "0");
-          pool.push(spokeEls[i]);
-          const last = spokeSignals.length - 1;
-          if (i < last) { spokeSignals[i] = spokeSignals[last]; spokeEls[i] = spokeEls[last]; }
-          spokeSignals.pop(); spokeEls.pop();
-          continue;
-        }
-        const ease = 1 - Math.pow(1 - t, 3);
-        const peer = vertices[sig.peerIdx];
-        const fromPt = sig.inward ? peer : center;
-        const toPt = sig.inward ? center : peer;
-        const x = fromPt.x + (toPt.x - fromPt.x) * ease;
-        const y = fromPt.y + (toPt.y - fromPt.y) * ease;
-        const opacity = Math.min(t * 5, 1) * Math.min((1 - t) * 3, 1) * 0.45;
-        spokeEls[i].setAttribute("cx", x.toFixed(1));
-        spokeEls[i].setAttribute("cy", y.toFixed(1));
-        spokeEls[i].setAttribute("opacity", opacity.toFixed(3));
-      }
-
-      raf = requestAnimationFrame(loop);
-    }
-    raf = requestAnimationFrame(loop);
+    simRef.current = {
+      simTime: INITIAL_SIM_TIME,
+      nextGossip: INITIAL_SIM_TIME + 0.1,
+      gossipIdx: 0,
+      nextSpoke: INITIAL_SIM_TIME + 0.35,
+      spokeIdx: 0,
+      signals: [],
+      signalEls: [],
+      spokeSignals: [],
+      spokeEls: [],
+      pool: [],
+    };
 
     return () => {
-      cancelAnimationFrame(raf);
-      signalEls.forEach((el) => el.remove());
-      spokeEls.forEach((el) => el.remove());
-      pool.forEach((el) => el.remove());
+      signalsGroup.replaceChildren();
+      simRef.current = null;
     };
-  }, [layout, reduceMotion]);
+  }, []);
+
+  useEffect(() => {
+    const sim = simRef.current;
+    const outline = outlineRef.current;
+    const spokesGroup = spokesGroupRef.current;
+    const peersGroup = peersGroupRef.current;
+    const centerEl = centerRef.current;
+    const signalsGroup = signalsGroupRef.current;
+    if (!sim || !outline || !spokesGroup || !peersGroup || !centerEl || !signalsGroup) return;
+
+    const theme = resolveCposTheme(containerRef.current);
+    const spokeEls = Array.from(spokesGroup.children) as SVGLineElement[];
+    const peerEls = Array.from(peersGroup.children) as SVGCircleElement[];
+
+    outline.setAttribute("stroke", theme.outlineColor);
+    outline.setAttribute("stroke-opacity", theme.outlineOpacity.toFixed(3));
+    for (const spoke of spokeEls) {
+      spoke.setAttribute("stroke", theme.spokeColor);
+      spoke.setAttribute("stroke-opacity", theme.spokeOpacity.toFixed(3));
+    }
+    for (const peer of peerEls) {
+      peer.setAttribute("fill", theme.peerColor);
+    }
+    centerEl.setAttribute("fill", theme.centerColor);
+    for (const el of sim.signalEls) el.setAttribute("fill", theme.signalColor);
+    for (const el of sim.spokeEls) el.setAttribute("fill", theme.signalColor);
+    for (const el of sim.pool) el.setAttribute("fill", theme.signalColor);
+
+    const getSignalEl = (r: number): SVGCircleElement => {
+      const pooled = sim.pool.pop();
+      if (pooled) {
+        pooled.setAttribute("r", String(r));
+        pooled.setAttribute("fill", theme.signalColor);
+        return pooled;
+      }
+      const el = document.createElementNS(SVG_NS, "circle");
+      el.setAttribute("r", String(r));
+      el.setAttribute("fill", theme.signalColor);
+      signalsGroup.appendChild(el);
+      return el;
+    };
+
+    const clearInFlightSignals = () => {
+      while (sim.signalEls.length > 0) {
+        const el = sim.signalEls.pop();
+        if (el) {
+          el.setAttribute("opacity", "0");
+          sim.pool.push(el);
+        }
+      }
+      sim.signals.length = 0;
+
+      while (sim.spokeEls.length > 0) {
+        const el = sim.spokeEls.pop();
+        if (el) {
+          el.setAttribute("opacity", "0");
+          sim.pool.push(el);
+        }
+      }
+      sim.spokeSignals.length = 0;
+    };
+
+    const renderFrame = (elapsed: number, advanceSignals: boolean) => {
+      const convergence = convergenceAt(elapsed);
+
+      for (let i = 0; i < peerEls.length; i++) {
+        const peerPhase = Math.sin(elapsed * 1.5 + i * 1.047) * (1 - convergence);
+        const brightness = clamp01(
+          theme.peerBaseOpacity +
+            theme.peerRangeOpacity * convergence +
+            theme.peerWaveOpacity * peerPhase,
+        );
+        const r = NODE_BASE_R + (NODE_MAX_R - NODE_BASE_R) * convergence;
+        peerEls[i].setAttribute("r", r.toFixed(2));
+        peerEls[i].setAttribute("fill-opacity", brightness.toFixed(3));
+      }
+
+      const centerBrightness = clamp01(
+        theme.centerBaseOpacity + theme.centerRangeOpacity * convergence,
+      );
+      const centerR = CENTER_BASE_R + (CENTER_MAX_R - CENTER_BASE_R) * convergence;
+      centerEl.setAttribute("r", centerR.toFixed(2));
+      centerEl.setAttribute("fill-opacity", centerBrightness.toFixed(3));
+
+      if (!advanceSignals) return;
+
+      const gossipRate = GOSSIP_INTERVAL * (1.2 - 0.7 * convergence);
+      while (elapsed >= sim.nextGossip) {
+        const [fromIdx, toIdx] = GOSSIP_SEQUENCE[sim.gossipIdx % GOSSIP_SEQUENCE.length];
+        sim.signals.push({ fromIdx, toIdx, startTime: sim.nextGossip });
+        sim.signalEls.push(getSignalEl(SIGNAL_RADIUS));
+        sim.gossipIdx++;
+        sim.nextGossip += gossipRate;
+      }
+
+      for (let i = sim.signals.length - 1; i >= 0; i--) {
+        const sig = sim.signals[i];
+        const t = (elapsed - sig.startTime) / GOSSIP_DURATION;
+        if (t >= 1) {
+          sim.signalEls[i].setAttribute("opacity", "0");
+          sim.pool.push(sim.signalEls[i]);
+          const last = sim.signals.length - 1;
+          if (i < last) {
+            sim.signals[i] = sim.signals[last];
+            sim.signalEls[i] = sim.signalEls[last];
+          }
+          sim.signals.pop();
+          sim.signalEls.pop();
+          continue;
+        }
+        const ease = 1 - Math.pow(1 - t, 3);
+        const from = VERTICES[sig.fromIdx];
+        const to = VERTICES[sig.toIdx];
+        const x = from.x + (to.x - from.x) * ease;
+        const y = from.y + (to.y - from.y) * ease;
+        const opacity = Math.min(t * 5, 1) * Math.min((1 - t) * 4, 1) * theme.gossipPeakOpacity;
+        sim.signalEls[i].setAttribute("cx", x.toFixed(1));
+        sim.signalEls[i].setAttribute("cy", y.toFixed(1));
+        sim.signalEls[i].setAttribute("opacity", Math.max(opacity, 0).toFixed(3));
+      }
+
+      while (elapsed >= sim.nextSpoke) {
+        const peerIdx = sim.spokeIdx % 6;
+        const inward = convergence < 0.8;
+        sim.spokeSignals.push({ peerIdx, inward, startTime: sim.nextSpoke });
+        sim.spokeEls.push(getSignalEl(SPOKE_SIGNAL_RADIUS));
+        sim.spokeIdx++;
+        sim.nextSpoke += SPOKE_INTERVAL;
+      }
+
+      for (let i = sim.spokeSignals.length - 1; i >= 0; i--) {
+        const sig = sim.spokeSignals[i];
+        const t = (elapsed - sig.startTime) / SPOKE_DURATION;
+        if (t >= 1) {
+          sim.spokeEls[i].setAttribute("opacity", "0");
+          sim.pool.push(sim.spokeEls[i]);
+          const last = sim.spokeSignals.length - 1;
+          if (i < last) {
+            sim.spokeSignals[i] = sim.spokeSignals[last];
+            sim.spokeEls[i] = sim.spokeEls[last];
+          }
+          sim.spokeSignals.pop();
+          sim.spokeEls.pop();
+          continue;
+        }
+        const ease = 1 - Math.pow(1 - t, 3);
+        const peer = VERTICES[sig.peerIdx];
+        const fromPt = sig.inward ? peer : CENTER;
+        const toPt = sig.inward ? CENTER : peer;
+        const x = fromPt.x + (toPt.x - fromPt.x) * ease;
+        const y = fromPt.y + (toPt.y - fromPt.y) * ease;
+        const opacity = Math.min(t * 5, 1) * Math.min((1 - t) * 3, 1) * theme.spokePeakOpacity;
+        sim.spokeEls[i].setAttribute("cx", x.toFixed(1));
+        sim.spokeEls[i].setAttribute("cy", y.toFixed(1));
+        sim.spokeEls[i].setAttribute("opacity", Math.max(opacity, 0).toFixed(3));
+      }
+    };
+
+    if (reduceMotion) {
+      clearInFlightSignals();
+      renderFrame(REDUCED_MOTION_TIME, false);
+      return;
+    }
+
+    renderFrame(sim.simTime, false);
+    if (!shouldAnimate) return;
+
+    let rafId = 0;
+    let lastTime = performance.now() / 1000;
+
+    const tick = (nowMs: number) => {
+      const now = nowMs / 1000;
+      const dt = Math.min(Math.max(now - lastTime, 0), 0.05);
+      lastTime = now;
+      sim.simTime += dt;
+
+      renderFrame(sim.simTime, true);
+      rafId = requestAnimationFrame(tick);
+    };
+
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
+  }, [shouldAnimate, reduceMotion, themeTick]);
+
+  const initialConv = convergenceAt(INITIAL_SIM_TIME);
+  const initialPeerR = Number((NODE_BASE_R + (NODE_MAX_R - NODE_BASE_R) * initialConv).toFixed(2));
+  const initialCenterR = Number(
+    (CENTER_BASE_R + (CENTER_MAX_R - CENTER_BASE_R) * initialConv).toFixed(2),
+  );
 
   return (
-    <div ref={containerRef} style={{ width: "100%", height: "100%", minHeight: 400, position: "relative" }}>
-      {layout && (
-        <svg
-          ref={svgRef}
-          width={layout.w}
-          height={layout.h}
-          style={{ position: "absolute", top: 0, left: 0, overflow: "visible" }}
-          xmlns="http://www.w3.org/2000/svg"
-        >
-          {/* Hexagon outline */}
-          <polygon
-            points={layout.vertices.map(v => `${v.x},${v.y}`).join(" ")}
-            stroke="rgba(65,107,169,0.18)"
-            strokeWidth="1"
-            fill="none"
-          />
+    <div ref={containerRef} className={styles.root}>
+      <svg
+        viewBox={`0 0 ${VB} ${VB}`}
+        className={styles.svg}
+        role="img"
+        aria-label="Hexagonal diagram of Convergent Proof of Stake: six peer nodes exchanging gossip signals along edges and converging with the central consensus state."
+        xmlns={SVG_NS}
+      >
+        <polygon
+          ref={outlineRef}
+          points={POLYGON_POINTS}
+          className={styles.outline}
+          strokeWidth="1"
+          fill="none"
+        />
 
-          {/* Spokes to center */}
-          {layout.vertices.map((v, i) => (
+        <g ref={spokesGroupRef}>
+          {VERTICES.map((v, i) => (
             <line
               key={`spoke-${i}`}
               x1={v.x}
               y1={v.y}
-              x2={layout.center.x}
-              y2={layout.center.y}
-              stroke="rgba(65,107,169,0.12)"
+              x2={CENTER.x}
+              y2={CENTER.y}
+              className={styles.spoke}
               strokeWidth="0.75"
             />
           ))}
+        </g>
 
-          {/* 6 peer nodes */}
-          {layout.vertices.map((v, i) => (
+        <g ref={peersGroupRef}>
+          {VERTICES.map((v, i) => (
             <circle
               key={`peer-${i}`}
-              className="cpos-peer-node"
               cx={v.x}
               cy={v.y}
-              r={NODE_BASE_R}
-              fill="rgba(65,107,169,0.3)"
+              r={initialPeerR}
+              className={styles.peer}
             />
           ))}
+        </g>
 
-          {/* Consensus centre */}
-          <circle
-            className="cpos-center-node"
-            cx={layout.center.x}
-            cy={layout.center.y}
-            r={CENTER_BASE_R}
-            fill="rgba(124,163,220,0.2)"
-          />
-        </svg>
-      )}
+        <circle
+          ref={centerRef}
+          cx={CENTER.x}
+          cy={CENTER.y}
+          r={initialCenterR}
+          className={styles.center}
+        />
+
+        <g ref={signalsGroupRef} />
+      </svg>
     </div>
   );
 }

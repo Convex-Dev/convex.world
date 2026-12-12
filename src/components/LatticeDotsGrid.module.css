@@ -1,0 +1,25 @@
+.root {
+  width: 100%;
+  max-width: 400px;
+  aspect-ratio: 1 / 1;
+  margin-inline: auto;
+}
+
+.svg {
+  display: block;
+  width: 100%;
+  max-width: 400px;
+  aspect-ratio: 1 / 1;
+  height: auto;
+  margin-inline: auto;
+}
+
+.dot {
+  fill: var(--viz-ink-primary);
+}
+
+@media (forced-colors: active) {
+  .root {
+    forced-color-adjust: none;
+  }
+}

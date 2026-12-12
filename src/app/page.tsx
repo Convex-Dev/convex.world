@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import CapabilitySections from "@/components/CapabilitySections";
 import Hero from "@/components/Hero";
+import { LatticeSectionBackdrop } from "@/components/LatticeBackground";
 import Navigation from "@/components/Navigation";
 import Footer from "@/components/Footer";
-import HexGridBackground from "@/components/HexGridBackground";
 import { MAIN_CONTENT_ID } from "@/components/SkipLink";
 import StructuredData from "@/lib/structured-data";
 
@@ -36,10 +36,10 @@ export default function Home() {
     <>
       <Navigation />
       <main id={MAIN_CONTENT_ID}>
-        <HexGridBackground />
         <Hero />
-        <CapabilitySections />
-        <div className="geo-line" aria-hidden="true" />
+        <LatticeSectionBackdrop>
+          <CapabilitySections />
+        </LatticeSectionBackdrop>
       </main>
       <Footer />
       <StructuredData type="WebSite" metadata={metadata} path="/" />
