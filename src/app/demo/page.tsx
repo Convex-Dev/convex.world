@@ -5,9 +5,12 @@ import LiveInspector from "@/components/LiveInspector";
 import ResourceGauges from "@/components/ResourceGauges";
 import Navigation from "@/components/Navigation";
 import Footer from "@/components/Footer";
+import Section from "@/components/Section";
+import SectionHeader from "@/components/SectionHeader";
 import { MAIN_CONTENT_ID } from "@/components/SkipLink";
 import { ConvexProvider } from "@/contexts/ConvexContext";
 import { WalletProvider } from "@/contexts/WalletContext";
+import styles from "./demo.module.css";
 
 export const metadata = {
   title: "Component Demo",
@@ -20,36 +23,37 @@ export default function Demo() {
     <>
       <Navigation />
       <main id={MAIN_CONTENT_ID} className="page-content">
-            <div style={{ display: "flex", flexDirection: "column", gap: "1.5rem" }}>
-              <div className="hero-section">
-                <h1>Demo</h1>
-                <p><Link href="/superpowers">Superpowers Index</Link></p>
-              </div>
+        <div className={styles.stack}>
+          <div className={styles.hero}>
+            <h1>Demo</h1>
+            <p>
+              <Link href="/superpowers">Superpowers Index</Link>
+            </p>
+          </div>
 
-              <Card>
-                <h2>Hex Component Example</h2>
+          <Card>
+            <h2 className={styles.hexHeading}>Hex Component Example</h2>
+            <Hex>
+              <span className={styles.hexGlyph} aria-hidden="true">★</span>
+            </Hex>
+          </Card>
 
-                <Hex>
-                  <span style={{ fontSize: '2rem' }}>★</span>
-                </Hex>
-              </Card>
-
-              <WalletProvider persistKey="convex.world:wallet">
-                <ConvexProvider>
-                  <section className="inspector-section">
-                    <div className="section-header">
-                      <span className="section-number">{"// Observe"}</span>
-                      <h2>Inspect Live State</h2>
-                      <p>Direct instrumentation into the global consensus</p>
-                    </div>
-                    <div className="live-tools-grid">
-                      <LiveInspector />
-                      <ResourceGauges />
-                    </div>
-                  </section>
-                </ConvexProvider>
-              </WalletProvider>
-            </div>
+          <WalletProvider persistKey="convex.world:wallet">
+            <ConvexProvider>
+              <Section>
+                <SectionHeader
+                  number="Observe"
+                  title="Inspect Live State"
+                  subtitle="Direct instrumentation into the global consensus"
+                />
+                <div className={styles.liveGrid}>
+                  <LiveInspector />
+                  <ResourceGauges />
+                </div>
+              </Section>
+            </ConvexProvider>
+          </WalletProvider>
+        </div>
       </main>
       <Footer />
     </>

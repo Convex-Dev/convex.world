@@ -9,6 +9,7 @@ import Section from "@/components/Section";
 import StructuredData from "@/lib/structured-data";
 import { tools } from "@/data/tools";
 import { getIcon } from "@/lib/icons";
+import styles from "./tools.module.css";
 
 export const metadata = {
   title: "Tools",
@@ -18,71 +19,62 @@ export const metadata = {
 export default function Tools() {
   return (
     <ContentPage>
-      {/* Hero Section */}
-      <PageHero className="tools-hero" eyebrow="//Network Resources" title="Convex Tools">
+      <PageHero eyebrow="Network Resources" title="Convex Tools">
         <p>Everything you need to explore, build, test, and deploy</p>
       </PageHero>
 
-      {/* Tools Grid */}
-      <Section className="tools-section">
-        <div className="grid-responsive">
-          {tools.map((tool, i) => {
+      <Section>
+        <div className={styles.toolsGrid}>
+          {tools.map((tool) => {
             const IconComponent = getIcon(tool.icon);
-            const number = (i + 1).toString().padStart(2, "0");
             return (
-              <div key={tool.title} className="tool-card-wrapper">
-                <article className="hover-card tool-card">
-                  <div className="tool-card-header">
-                    <div className="tool-card-icon">
-                      <IconComponent size={24} strokeWidth={1.5} />
-                    </div>
-                    <h3>{tool.title}</h3>
-                    <span className="tool-card-number">{number}</span>
-                  </div>
-                  <p>{tool.description}</p>
-                  <div className="tool-card-links">
-                    {tool.links.map((link) => {
-                      const ext = link.isExternal ?? false;
-                      const inner = (
-                        <>
-                          <span>{link.name}</span>
-                          {ext && <ArrowUpRight size={14} aria-hidden />}
-                        </>
-                      );
-                      return ext ? (
-                        <ExtLink
-                          key={link.href + link.name}
-                          href={link.href}
-                          className="tool-card-link"
-                        >
-                          {inner}
-                        </ExtLink>
-                      ) : (
-                        <Link key={link.href + link.name} href={link.href} className="tool-card-link">
-                          {inner}
-                        </Link>
-                      );
-                    })}
-                  </div>
-                </article>
-              </div>
+              <article key={tool.title} className={`surface-card ${styles.toolCard}`}>
+                <div className={styles.cardHeader}>
+                  <IconComponent size={24} strokeWidth={1.5} aria-hidden="true" className={styles.cardIcon} />
+                  <h2 className={styles.cardTitle}>{tool.title}</h2>
+                </div>
+                <p className={styles.cardDesc}>{tool.description}</p>
+                <div className={styles.cardLinks}>
+                  {tool.links.map((link) => {
+                    const ext = link.isExternal ?? false;
+                    const inner = (
+                      <>
+                        <span>{link.name}</span>
+                        {ext && <ArrowUpRight size={16} aria-hidden="true" className={styles.cardLinkIcon} />}
+                      </>
+                    );
+                    return ext ? (
+                      <ExtLink
+                        key={link.href + link.name}
+                        href={link.href}
+                        className="btn btn-secondary btn-sm"
+                      >
+                        {inner}
+                      </ExtLink>
+                    ) : (
+                      <Link key={link.href + link.name} href={link.href} className="btn btn-secondary btn-sm">
+                        {inner}
+                      </Link>
+                    );
+                  })}
+                </div>
+              </article>
             );
           })}
         </div>
       </Section>
 
-      {/* Quick Start Section */}
-      <Section className="tools-section">
-        <SectionHeader number="002" title="Quick Start" subtitle="Get up and running with the Convex CLI" />
-        <div className="tools-quickstart">
-          <div className="quickstart-step">
-            <span className="quickstart-number">1</span>
-            <div className="quickstart-content">
-              <h4>Install Java 21+</h4>
-              <div className="quickstart-code">
+      <Section>
+        <SectionHeader title="Quick Start" subtitle="Get up and running with the Convex CLI" />
+        <div className="step-list">
+          <div className="surface-card step-card">
+            <span className="step-number">1</span>
+            <div className="step-content">
+              <h3 className="step-title">Install Java 21+</h3>
+              <div className={styles.codeWell} tabIndex={0} role="region" aria-label="Check Java version command">
                 <code>java --version</code>
               </div>
-              <p className="quickstart-note">
+              <p className="step-note">
                 Download from{" "}
                 <ExtLink href="https://adoptium.net/temurin/releases/">
                   Eclipse Temurin
@@ -94,14 +86,14 @@ export default function Tools() {
               </p>
             </div>
           </div>
-          <div className="quickstart-step">
-            <span className="quickstart-number">2</span>
-            <div className="quickstart-content">
-              <h4>Download convex.jar</h4>
-              <div className="quickstart-code">
+          <div className="surface-card step-card">
+            <span className="step-number">2</span>
+            <div className="step-content">
+              <h3 className="step-title">Download convex.jar</h3>
+              <div className={styles.codeWell} tabIndex={0} role="region" aria-label="Download convex.jar command">
                 <code>curl -fL -o convex.jar https://github.com/Convex-Dev/convex/releases/latest/download/convex.jar</code>
               </div>
-              <p className="quickstart-note">
+              <p className="step-note">
                 Or download from the{" "}
                 <ExtLink href="https://docs.convex.world/docs/products/convex-cli">
                   CLI documentation
@@ -109,14 +101,14 @@ export default function Tools() {
               </p>
             </div>
           </div>
-          <div className="quickstart-step">
-            <span className="quickstart-number">3</span>
-            <div className="quickstart-content">
-              <h4>Run the CLI</h4>
-              <div className="quickstart-code">
+          <div className="surface-card step-card">
+            <span className="step-number">3</span>
+            <div className="step-content">
+              <h3 className="step-title">Run the CLI</h3>
+              <div className={styles.codeWell} tabIndex={0} role="region" aria-label="Run Convex CLI command">
                 <code>java -jar convex.jar</code>
               </div>
-              <p className="quickstart-note">
+              <p className="step-note">
                 See{" "}
                 <ExtLink href="https://docs.convex.world/docs/products/convex-cli">
                   full CLI docs
@@ -128,9 +120,7 @@ export default function Tools() {
         </div>
       </Section>
 
-      {/* CTA */}
       <CtaSection
-        className="page-cta tools-cta"
         title="Ready to build?"
         description="Explore the documentation for in-depth guides and API references."
         links={[

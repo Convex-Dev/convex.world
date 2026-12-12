@@ -1,0 +1,35 @@
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  padding-block: clamp(3rem, 2rem + 4vw, 5rem) var(--section-py);
+}
+
+.hero {
+  text-align: center;
+  max-width: var(--container-narrow);
+  margin-inline: auto;
+}
+
+.hero h1 {
+  margin-block-end: var(--space-3);
+}
+
+.hexHeading {
+  margin-block-end: var(--space-5);
+}
+
+.hexGlyph {
+  font-size: 2rem;
+}
+
+.liveGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: var(--space-6);
+  align-items: start;
+}
+
+.liveGrid > * {
+  min-width: 0;
+}

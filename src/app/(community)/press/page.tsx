@@ -2,9 +2,12 @@ import Link from "next/link";
 import { Mail, MapPin, Building2, ArrowUpRight, Github, Download } from "lucide-react";
 import ExtLink from "@/components/ExtLink";
 import ContentPage from "@/components/ContentPage";
+import PageHero from "@/components/PageHero";
+import Section from "@/components/Section";
 import SectionHeader from "@/components/SectionHeader";
 import StructuredData from "@/lib/structured-data";
 import { messagingPillars, techSpecs } from "@/data/press";
+import styles from "./press.module.css";
 
 export const metadata = {
   title: "Press",
@@ -15,26 +18,23 @@ export const metadata = {
 export default function Press() {
   return (
     <ContentPage>
-      <section className="press-hero">
-        <span className="press-hero-eyebrow">Press &amp; Media</span>
-        <h1>Convex Media Resources</h1>
-        <p className="press-hero-quote">
+      <PageHero centered eyebrow="Press & Media" title="Convex Media Resources">
+        <p className={styles.heroQuote}>
           We build deterministic shared economic infrastructure for humans and
           autonomous agents.
         </p>
-        <p className="press-hero-supporting">
+        <p className="page-hero-lead">
           Official descriptions, technical facts, and media assets for accurate
           coverage of Convex.
         </p>
-      </section>
+      </PageHero>
 
-      <section className="press-section">
+      <Section>
         <SectionHeader
-          number="001"
           title="About Convex"
           subtitle="Official description for media use"
         />
-        <div className="press-boilerplate">
+        <div className={`surface-card ${styles.boilerplate}`}>
           <p>
             We are the Convex Foundation, a non-profit organisation stewarding
             the Convex network.
@@ -55,21 +55,20 @@ export default function Press() {
             infrastructure for the next generation of economic coordination.
           </p>
         </div>
-      </section>
+      </Section>
 
-      <section className="press-section">
+      <Section>
         <SectionHeader
-          number="002"
           title="Media Kit"
           subtitle="Official logos and press materials"
         />
-        <p className="press-section-desc">
+        <p className={styles.sectionDesc}>
           Official logos, colours, and usage guidelines are on our brand page.
           The media kit folder holds further press materials.
         </p>
-        <div className="press-media-actions">
+        <div className={styles.mediaActions}>
           <Link href="/brand/" className="btn btn-primary">
-            <Download size={16} />
+            <Download size={16} strokeWidth={1.75} aria-hidden="true" />
             <span>Brand Assets</span>
           </Link>
           <ExtLink
@@ -77,53 +76,49 @@ export default function Press() {
             className="btn btn-secondary"
           >
             <span>Media Kit Folder</span>
-            <ArrowUpRight size={16} />
+            <ArrowUpRight size={16} strokeWidth={1.75} aria-hidden="true" />
           </ExtLink>
         </div>
-      </section>
+      </Section>
 
-      <section className="press-section">
+      <Section>
         <SectionHeader
-          number="003"
           title="Key Concepts"
           subtitle="Core messaging pillars"
         />
-        <div className="press-pillars">
-          {messagingPillars.map((pillar, i) => (
-            <div key={pillar.title} className="press-pillar hover-card">
-              <span className="press-pillar-index">0{i + 1}</span>
+        <div className={styles.pillarsGrid}>
+          {messagingPillars.map((pillar) => (
+            <div key={pillar.title} className={`surface-card ${styles.pillar}`}>
               <h3>{pillar.title}</h3>
               <p>{pillar.description}</p>
             </div>
           ))}
         </div>
-      </section>
+      </Section>
 
-      <section className="press-section">
+      <Section>
         <SectionHeader
-          number="004"
           title="Technical Overview"
           subtitle="Specifications for technical press"
         />
-        <div className="press-specs-card">
-          <div className="press-specs">
+        <div className={`surface-card ${styles.specsCard}`}>
+          <dl className={styles.specs}>
             {techSpecs.map((spec) => (
-              <div key={spec.label} className="press-spec">
+              <div key={spec.label} className={styles.specRow}>
                 <dt>{spec.label}</dt>
                 <dd>{spec.value}</dd>
               </div>
             ))}
-          </div>
+          </dl>
         </div>
-      </section>
+      </Section>
 
-      <section className="press-section">
+      <Section>
         <SectionHeader
-          number="005"
           title="Convex Foundation"
           subtitle="Governance and stewardship"
         />
-        <div className="press-foundation">
+        <div className={styles.foundation}>
           <p>
             The Convex Foundation is a non-profit organisation responsible for
             the long-term stewardship of the Convex network. It oversees
@@ -135,51 +130,52 @@ export default function Press() {
             community-driven governance.
           </p>
         </div>
-      </section>
+      </Section>
 
-      <section className="press-section press-contact">
+      <Section>
         <SectionHeader
-          number="006"
           title="Press Contact"
           subtitle="For media enquiries, research requests, or verification"
         />
-        <div className="press-contact-card">
-          <div className="press-contact-details">
-            <div className="press-contact-item">
-              <Mail size={16} />
-              <div>
-                <span className="press-contact-label">Email</span>
-                <a href="mailto:press@convex.world">press@convex.world</a>
-              </div>
+        <div className={`surface-card ${styles.contactCard}`}>
+          <div className={styles.contactDetails}>
+            <div className={styles.contactItem}>
+              <span className={styles.contactLabelRow}>
+                <Mail size={16} strokeWidth={1.75} className={styles.contactIcon} aria-hidden="true" />
+                <span className={styles.contactLabel}>Email</span>
+              </span>
+              <a href="mailto:press@convex.world" className={styles.contactEmail}>
+                press@convex.world
+              </a>
             </div>
-            <div className="press-contact-item">
-              <Building2 size={16} />
-              <div>
-                <span className="press-contact-label">Organisation</span>
-                <span>Convex Foundation</span>
-              </div>
+            <div className={styles.contactItem}>
+              <span className={styles.contactLabelRow}>
+                <Building2 size={16} strokeWidth={1.75} className={styles.contactIcon} aria-hidden="true" />
+                <span className={styles.contactLabel}>Organisation</span>
+              </span>
+              <span className={styles.contactValue}>Convex Foundation</span>
             </div>
-            <div className="press-contact-item">
-              <MapPin size={16} />
-              <div>
-                <span className="press-contact-label">Location</span>
-                <span>Woking, United Kingdom</span>
-              </div>
+            <div className={styles.contactItem}>
+              <span className={styles.contactLabelRow}>
+                <MapPin size={16} strokeWidth={1.75} className={styles.contactIcon} aria-hidden="true" />
+                <span className={styles.contactLabel}>Location</span>
+              </span>
+              <span className={styles.contactValue}>Woking, United Kingdom</span>
             </div>
           </div>
-          <div className="press-contact-links">
-            <ExtLink href="https://github.com/Convex-Dev" className="press-link">
-              <Github size={16} />
-              GitHub
-              <ArrowUpRight size={14} />
+          <div className={styles.contactLinks}>
+            <ExtLink href="https://github.com/Convex-Dev" className={`btn btn-secondary btn-sm ${styles.pressLink}`}>
+              <Github size={16} strokeWidth={1.75} aria-hidden="true" />
+              <span>GitHub</span>
+              <ArrowUpRight size={16} strokeWidth={1.75} aria-hidden="true" />
             </ExtLink>
-            <ExtLink href="https://discord.com/invite/xfYGq4CT7v" className="press-link">
-              Discord
-              <ArrowUpRight size={14} />
+            <ExtLink href="https://discord.com/invite/xfYGq4CT7v" className={`btn btn-secondary btn-sm ${styles.pressLink}`}>
+              <span>Discord</span>
+              <ArrowUpRight size={16} strokeWidth={1.75} aria-hidden="true" />
             </ExtLink>
           </div>
         </div>
-      </section>
+      </Section>
 
       <StructuredData type="WebPage" metadata={metadata} path="/press/" />
     </ContentPage>

@@ -8,7 +8,6 @@ export default function CNS() {
   return (
     <SuperpowerPage href="/cns">
       <CtaSection
-        className="vision-cta"
         heading="h2"
         title="Explore naming"
         description="Try resolving CNS names in the sandbox, or learn about decentralised identity."

@@ -8,7 +8,6 @@ export default function OneLineDeFi() {
   return (
     <SuperpowerPage href="/defi">
       <CtaSection
-        className="vision-cta"
         heading="h2"
         title="Try it live"
         description="Execute Torus swaps in the sandbox, or explore the digital asset model."

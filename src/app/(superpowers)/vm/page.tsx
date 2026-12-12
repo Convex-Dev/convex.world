@@ -20,18 +20,10 @@ export default function VirtualMachine() {
           constrained VM onto a fragmented architecture of shards and rollups.
           Convex took a different path.
         </p>
-        <p>
-          The CVM is grounded in the{" "}
-          <ExtLink href="https://en.wikipedia.org/wiki/Lambda_calculus">lambda calculus</ExtLink>
-          {" "}— the same mathematical
-          foundation that defines what computation itself means. One atomic
-          state, no fragmentation, and smart contracts you don&apos;t have to
-          trust, because you can prove they ran exactly as written.
-        </p>
+        <p>The CVM is grounded in the <ExtLink href="https://en.wikipedia.org/wiki/Lambda_calculus">lambda calculus</ExtLink> — the same mathematical foundation that defines what computation itself means. One atomic state, no fragmentation, and smart contracts you don&apos;t have to trust, because you can prove they ran exactly as written.</p>
       </>
     }>
       <CtaSection
-        className="vision-cta"
         heading="h2"
         title="Try the CVM"
         description="Write and execute Convex Lisp in the live sandbox, or explore the language."

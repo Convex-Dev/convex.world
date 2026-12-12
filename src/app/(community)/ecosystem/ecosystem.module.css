@@ -1,0 +1,195 @@
+/* Capped at 3 columns so 9 featured projects render as a clean 3x3 matrix on desktop */
+.projectsWrap {
+  container-type: inline-size;
+}
+
+.projectsGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-6);
+}
+
+@container (min-width: 580px) {
+  .projectsGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container (min-width: 900px) {
+  .projectsGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  gap: var(--space-4);
+  padding: var(--space-6);
+  text-decoration: none;
+  color: inherit;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .cardInteractive:hover .cardAction {
+    color: var(--accent-text-hover);
+  }
+}
+
+.cardHeader {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  width: 100%;
+  min-width: 0;
+}
+
+.cardHeading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.category {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  line-height: var(--leading-snug);
+  color: var(--accent-text);
+}
+
+.logoWrap {
+  width: 56px;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+/* Applied strictly in light mode for pale gold/silver marks that otherwise vanish on light cards */
+:global(.light) .logoLightContrast {
+  background: var(--brand-ground-dark);
+  padding: var(--space-2);
+  border-radius: var(--radius-md);
+}
+
+.logoImg {
+  object-fit: contain;
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+}
+
+/* Theme-aware partner logos: show dark variant by default, light variant under .light */
+.logoLight {
+  display: none;
+}
+
+.logoDark {
+  display: block;
+}
+
+:global(.light) .logoLight {
+  display: block;
+}
+
+:global(.light) .logoDark {
+  display: none;
+}
+
+.cardTitle {
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: var(--tracking-snug);
+  color: var(--color-text-primary);
+  margin: 0;
+}
+
+.cardDesc {
+  font-size: var(--text-base);
+  line-height: var(--leading-normal);
+  color: var(--color-text-secondary);
+  flex: 1;
+  margin: 0;
+}
+
+.cardAction {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-block-start: auto;
+  padding-block-start: var(--space-2);
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--accent-text);
+  transition: color var(--transition-fast);
+}
+
+.cardActionStatic {
+  margin-block-start: auto;
+  padding-block-start: var(--space-2);
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--color-text-tertiary);
+}
+
+.actionLabel {
+  text-box: trim-both cap alphabetic;
+}
+
+.actionIcon {
+  flex-shrink: 0;
+}
+
+@supports not (text-box: trim-both cap alphabetic) {
+  .actionIcon {
+    transform: translateY(-0.5px);
+  }
+}
+
+/* Join the ecosystem 3-card row */
+.joinGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: var(--space-6);
+}
+
+.joinCard {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  gap: var(--space-4);
+  padding: var(--space-8) var(--space-6);
+}
+
+.joinIcon {
+  color: var(--accent-text);
+  flex-shrink: 0;
+}
+
+.joinTitle {
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--color-text-primary);
+  margin: 0;
+}
+
+.joinDesc {
+  font-size: var(--text-base);
+  line-height: var(--leading-normal);
+  color: var(--color-text-secondary);
+  margin: 0;
+  flex: 1;
+}

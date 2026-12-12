@@ -1,0 +1,222 @@
+.heroQuote {
+  font-size: var(--text-lg);
+  line-height: var(--leading-snug);
+  color: var(--color-text-primary);
+  max-width: 72ch;
+  margin-inline: auto;
+  margin-block-end: var(--space-4);
+}
+
+.sectionDesc {
+  color: var(--color-text-secondary);
+  max-width: 72ch;
+  margin-inline: auto;
+  margin-block-end: var(--space-8);
+  line-height: var(--leading-normal);
+  text-align: center;
+  font-size: var(--text-base);
+}
+
+.boilerplate {
+  padding: clamp(1.5rem, 1rem + 2vw, 2.5rem);
+  max-width: 860px;
+  margin-inline: auto;
+}
+
+.boilerplate p {
+  color: var(--color-text-secondary);
+  line-height: var(--leading-normal);
+  font-size: var(--text-base);
+  max-width: var(--measure);
+  margin-block-end: var(--space-4);
+}
+
+.boilerplate p:last-child {
+  margin-block-end: 0;
+}
+
+.mediaActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-3);
+}
+
+.pillarsGrid {
+  display: grid;
+  gap: var(--space-6);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+}
+
+.pillar {
+  padding: var(--space-8) var(--space-6);
+  text-align: left;
+}
+
+.pillar h3 {
+  font-size: var(--text-lg);
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--color-text-primary);
+  margin-block-end: var(--space-3);
+}
+
+.pillar p {
+  color: var(--color-text-secondary);
+  line-height: var(--leading-normal);
+  font-size: var(--text-base);
+  margin: 0;
+}
+
+/* Technical overview definition list: internal row dividers only, no outer box border */
+.specsCard {
+  max-width: 860px;
+  margin-inline: auto;
+  padding: var(--space-6) clamp(1.25rem, 1rem + 1.5vw, 2rem);
+}
+
+.specs {
+  margin: 0;
+  display: grid;
+}
+
+.specRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-1);
+  padding-block: var(--space-4);
+  border-block-end: 1px solid var(--color-border-table);
+}
+
+@media (min-width: 640px) {
+  .specRow {
+    grid-template-columns: minmax(180px, 220px) minmax(0, 1fr);
+    gap: var(--space-6);
+    align-items: baseline;
+  }
+}
+
+.specRow:first-child {
+  padding-block-start: 0;
+}
+
+.specRow:last-child {
+  border-block-end: none;
+  padding-block-end: 0;
+}
+
+.specRow dt {
+  font-family: var(--font-mono);
+  font-weight: 500;
+  font-size: var(--text-sm);
+  color: var(--accent-text);
+}
+
+.specRow dd {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--text-base);
+  line-height: var(--leading-normal);
+}
+
+.foundation {
+  max-width: var(--measure);
+  margin-inline: auto;
+  text-align: center;
+}
+
+.foundation p {
+  color: var(--color-text-secondary);
+  line-height: var(--leading-normal);
+  margin-block-end: var(--space-4);
+  font-size: var(--text-base);
+}
+
+.foundation p:last-child {
+  margin-block-end: 0;
+}
+
+.contactCard {
+  max-width: 520px;
+  margin-inline: auto;
+  padding: clamp(1.5rem, 1rem + 1.5vw, 2.25rem);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+.contactDetails {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.contactItem {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  color: var(--color-text-secondary);
+}
+
+.contactLabelRow {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.contactIcon {
+  flex-shrink: 0;
+  color: var(--accent-text);
+}
+
+.contactLabel {
+  display: block;
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  line-height: var(--leading-snug);
+  color: var(--color-text-tertiary);
+  text-box: trim-both cap alphabetic;
+}
+
+@supports not (text-box: trim-both cap alphabetic) {
+  .contactIcon {
+    transform: translateY(-0.5px);
+  }
+}
+
+.contactValue {
+  display: block;
+  font-size: var(--text-base);
+  color: var(--color-text-primary);
+}
+
+.contactEmail {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-block: calc(var(--space-2) * -1);
+  font-size: var(--text-base);
+  font-weight: 600;
+  color: var(--accent-text);
+  text-decoration: none;
+  transition: color var(--transition-fast);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .contactEmail:hover {
+    color: var(--accent-text-hover);
+  }
+}
+
+.contactLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  justify-content: flex-start;
+}
+
+.pressLink {
+  padding-inline: var(--space-5);
+}

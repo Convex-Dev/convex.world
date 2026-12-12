@@ -1,11 +1,14 @@
 import Image from "next/image";
-import { Download, ArrowUpRight, Palette, Type } from "lucide-react";
+import { Download, ArrowUpRight, Code2, Type } from "lucide-react";
 import ExtLink from "@/components/ExtLink";
 import ContentPage from "@/components/ContentPage";
+import PageHero from "@/components/PageHero";
+import Section from "@/components/Section";
 import SectionHeader from "@/components/SectionHeader";
 import CtaSection from "@/components/CtaSection";
 import StructuredData from "@/lib/structured-data";
 import { logoAssets, brandColors, guidelines } from "@/data/brand-assets";
+import styles from "./brand.module.css";
 
 export const metadata = {
   title: "Brand Assets",
@@ -15,49 +18,53 @@ export const metadata = {
 export default function Brand() {
   return (
     <ContentPage>
-      {/* Hero Section */}
-      <section className="brand-hero">
-        <div className="hero-eyebrow">
-          <div className="hero-label">Press &amp; Brand</div>
-        </div>
-        <h1>
-          Brand{" "}
-          <span className="hero-accent">Assets</span>
-        </h1>
-        <p>
+      <PageHero
+        centered
+        eyebrow="Press & Brand"
+        title={
+          <>
+            Brand{" "}
+            <span className="hero-accent">Assets</span>
+          </>
+        }
+      >
+        <p className="page-hero-lead">
           Official logos, colours, and guidelines for representing Convex
           in media, presentations, and partner materials.
         </p>
-      </section>
+      </PageHero>
 
-      {/* Logo Downloads */}
-      <section className="brand-section">
+      <Section>
         <SectionHeader number="001" title="Logo Assets" subtitle="Download official Convex logos and marks" />
-        <div className="brand-logo-grid">
+        <div className="grid-responsive">
           {logoAssets.map((asset) => (
-            <div key={asset.name} className="brand-logo-card">
-              <div className={`brand-logo-preview brand-logo-preview-${asset.background}`}>
+            <div key={asset.name} className={`surface-card ${styles.logoCard}`}>
+              <div
+                className={`${styles.logoPreview} ${
+                  asset.background === "light" ? styles.logoPreviewLight : styles.logoPreviewDark
+                }`}
+              >
                 <Image
                   src={asset.svg}
                   alt={asset.name}
                   width={200}
                   height={60}
-                  style={{ objectFit: "contain" }}
+                  className={styles.logoImage}
                 />
               </div>
-              <div className="brand-logo-info">
+              <div className={styles.logoInfo}>
                 <h3>{asset.name}</h3>
                 <p>{asset.usage}</p>
-                <div className="brand-logo-meta">
+                <div className={styles.logoMeta}>
                   {[asset.svg, asset.png].map((path) => (
                     <a
                       key={path}
                       href={path}
                       download={path.split("/").pop()}
-                      className="brand-download"
+                      className={`btn btn-secondary btn-sm ${styles.downloadLink}`}
                     >
-                      <Download size={14} />
-                      {path.endsWith(".svg") ? "SVG" : "PNG"}
+                      <Download size={16} strokeWidth={1.75} aria-hidden="true" />
+                      <span>{path.endsWith(".svg") ? "SVG" : "PNG"}</span>
                     </a>
                   ))}
                 </div>
@@ -65,100 +72,89 @@ export default function Brand() {
             </div>
           ))}
         </div>
-      </section>
+      </Section>
 
-      {/* Brand Colors */}
-      <section className="brand-section">
+      <Section>
         <SectionHeader number="002" title="Brand Colours" subtitle="The official Convex colour palette" />
-        <div className="brand-colors-grid">
+        <div className={styles.colorsGrid}>
           {brandColors.map((color) => (
-            <div key={color.name} className="brand-color-card">
+            <div key={color.name} className={`surface-card ${styles.colorCard}`}>
               <div
-                className="brand-color-swatch"
+                className={styles.colorSwatch}
                 style={{ backgroundColor: color.hex }}
               />
-              <div className="brand-color-info">
+              <div className={styles.colorInfo}>
                 <h4>{color.name}</h4>
-                <code>{color.hex}</code>
+                <code className={styles.colorCode}>{color.hex}</code>
                 <p>{color.usage}</p>
               </div>
             </div>
           ))}
         </div>
-      </section>
+      </Section>
 
-      {/* Usage Guidelines */}
-      <section className="brand-section">
+      <Section>
         <SectionHeader number="003" title="Usage Guidelines" subtitle="How to properly use Convex brand assets" />
-        <div className="brand-guidelines-grid">
+        <div className={styles.guidelinesGrid}>
           {guidelines.map((guideline, index) => (
-            <div key={guideline.title} className="brand-guideline-card">
-              <span className="brand-guideline-number">0{index + 1}</span>
+            <div key={guideline.title} className={`surface-card ${styles.guidelineCard}`}>
+              <span className={styles.guidelineNumber}>0{index + 1}</span>
               <h4>{guideline.title}</h4>
               <p>{guideline.description}</p>
             </div>
           ))}
         </div>
-      </section>
+      </Section>
 
-      {/* Typography */}
-      <section className="brand-section">
+      <Section>
         <SectionHeader number="004" title="Typography" subtitle="Fonts used across Convex properties" />
-        <div className="brand-typography">
-          <div className="brand-font-card">
-            <div className="brand-font-icon">
-              <Type size={24} />
-            </div>
-            <div className="brand-font-info">
+        <div className={styles.typographyGrid}>
+          <div className={`surface-card ${styles.fontCard}`}>
+            <Type size={24} strokeWidth={1.75} className={styles.fontIcon} aria-hidden="true" />
+            <div className={styles.fontInfo}>
               <h4>Inter</h4>
               <p>Typeface for headings, display text, and UI.</p>
               <ExtLink
                 href="https://fonts.google.com/specimen/Inter"
-                className="brand-font-link"
+                className={styles.fontLink}
               >
-                Get from Google Fonts
-                <ArrowUpRight size={14} />
+                <span className={styles.linkLabel}>Get from Google Fonts</span>
+                <ArrowUpRight size={16} strokeWidth={1.75} className={styles.linkIcon} aria-hidden="true" />
               </ExtLink>
             </div>
           </div>
-          <div className="brand-font-card">
-            <div className="brand-font-icon">
-              <Type size={24} />
-            </div>
-            <div className="brand-font-info">
+          <div className={`surface-card ${styles.fontCard}`}>
+            <Type size={24} strokeWidth={1.75} className={styles.fontIcon} aria-hidden="true" />
+            <div className={styles.fontInfo}>
               <h4>Source Sans 3</h4>
               <p>Body text for paragraphs and long-form content.</p>
               <ExtLink
                 href="https://fonts.google.com/specimen/Source+Sans+3"
-                className="brand-font-link"
+                className={styles.fontLink}
               >
-                Get from Google Fonts
-                <ArrowUpRight size={14} />
+                <span className={styles.linkLabel}>Get from Google Fonts</span>
+                <ArrowUpRight size={16} strokeWidth={1.75} className={styles.linkIcon} aria-hidden="true" />
               </ExtLink>
             </div>
           </div>
-          <div className="brand-font-card">
-            <div className="brand-font-icon">
-              <Palette size={24} />
-            </div>
-            <div className="brand-font-info">
+          <div className={`surface-card ${styles.fontCard}`}>
+            <Code2 size={24} strokeWidth={1.75} className={styles.fontIcon} aria-hidden="true" />
+            <div className={styles.fontInfo}>
               <h4>JetBrains Mono</h4>
               <p>Monospace font for code samples, terminal output, and technical content.</p>
               <ExtLink
                 href="https://fonts.google.com/specimen/JetBrains+Mono"
-                className="brand-font-link"
+                className={styles.fontLink}
               >
-                Get from Google Fonts
-                <ArrowUpRight size={14} />
+                <span className={styles.linkLabel}>Get from Google Fonts</span>
+                <ArrowUpRight size={16} strokeWidth={1.75} className={styles.linkIcon} aria-hidden="true" />
               </ExtLink>
             </div>
           </div>
         </div>
-      </section>
+      </Section>
 
-      {/* Contact CTA */}
       <CtaSection
-        className="brand-cta"
         title="Need Something Specific?"
         description="For additional assets or custom formats, reach out to us on Discord. For press enquiries, email press@convex.world."
         links={[

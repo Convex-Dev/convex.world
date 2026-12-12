@@ -1,7 +1,9 @@
 import Image from "next/image";
 import ExtLink from "@/components/ExtLink";
 import ContentPage from "@/components/ContentPage";
+import PageHero from "@/components/PageHero";
 import StructuredData from "@/lib/structured-data";
+import styles from "./team.module.css";
 
 interface TeamMember {
   name: string;
@@ -63,56 +65,84 @@ export const metadata = {
   description: "Meet the people building the future of decentralised economic systems at Convex.",
 };
 
-const socialIcons: Record<string, { src: string; alt: string }> = {
+const socialIcons: Record<string, { src: string; srcLight?: string; alt: string }> = {
   github: { src: "/images/social/github.webp", alt: "GitHub" },
   linkedin: { src: "/images/social/linkedin.webp", alt: "LinkedIn" },
-  twitter: { src: "/images/social/x.webp", alt: "X" },
+  twitter: { src: "/images/social/x.svg", srcLight: "/images/social/x-black.svg", alt: "X" },
   discord: { src: "/images/social/discord.webp", alt: "Discord" },
 };
 
 export default function Team() {
   return (
     <ContentPage noLatticeBg>
-      <div className="container">
-        <div className="hero-section">
-          <h1>Our Team</h1>
-          <p className="intro-text">
-            Meet the people building the future of decentralised economic systems
-          </p>
-        </div>
+      <PageHero centered title="Our Team">
+        <p className="page-hero-lead">
+          Meet the people building the future of decentralised economic systems
+        </p>
+      </PageHero>
 
-        <div className="tools-grid">
-          {teamMembers.map((member) => (
-            <article key={member.name} className="card">
-              <div className="endpoint-header">
-                <div>
-                  <h3>{member.name}</h3>
-                  <p className="role-text">{member.role}</p>
-                </div>
-                <Image
-                  src={member.imageUrl}
-                  alt={`${member.name} Icon`}
-                  width={35}
-                  height={40}
-                />
-              </div>
-              <p className="description-text">{member.description}</p>
+      <section className={styles.grid} aria-label="Teams">
+        {teamMembers.map((member) => (
+          <article key={member.name} className={`surface-card ${styles.card}`}>
+            <div className={styles.cardHeader}>
               <div>
-                {Object.entries(member.links).map(([platform, url]) => {
-                  if (!url) return null;
-                  const icon = socialIcons[platform];
-                  if (!icon) return null;
-                  return (
-                    <ExtLink key={platform} href={url}>
-                      <Image src={icon.src} alt={icon.alt} width={24} height={24} />
-                    </ExtLink>
-                  );
-                })}
+                <h2 className={styles.name}>{member.name}</h2>
+                <p className={styles.role}>{member.role}</p>
               </div>
-            </article>
-          ))}
-        </div>
-      </div>
+              <Image
+                src={member.imageUrl}
+                alt=""
+                width={35}
+                height={40}
+                className={styles.mark}
+              />
+            </div>
+            <p className={styles.description}>{member.description}</p>
+            <div className={styles.links}>
+              {Object.entries(member.links).map(([platform, url]) => {
+                if (!url) return null;
+                const icon = socialIcons[platform];
+                if (!icon) return null;
+                return (
+                  <ExtLink
+                    key={platform}
+                    href={url}
+                    className={styles.socialLink}
+                    aria-label={`${member.name} on ${icon.alt}`}
+                  >
+                    {icon.srcLight ? (
+                      <>
+                        <Image
+                          src={icon.src}
+                          alt=""
+                          width={18}
+                          height={18}
+                          className={`${styles.socialIcon} ${styles.iconDark}`}
+                        />
+                        <Image
+                          src={icon.srcLight}
+                          alt=""
+                          width={18}
+                          height={18}
+                          className={`${styles.socialIcon} ${styles.iconLight}`}
+                        />
+                      </>
+                    ) : (
+                      <Image
+                        src={icon.src}
+                        alt=""
+                        width={24}
+                        height={24}
+                        className={styles.socialIcon}
+                      />
+                    )}
+                  </ExtLink>
+                );
+              })}
+            </div>
+          </article>
+        ))}
+      </section>
       <StructuredData type="AboutPage" metadata={metadata} path="/team/" />
     </ContentPage>
   );
