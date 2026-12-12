@@ -1,8 +1,30 @@
 import type { Metadata, Viewport } from "next";
+import { Inter, Source_Sans_3, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { PROTONET_PEER_URL, TESTNET_PEER_URL } from "@/lib/networks";
 import { ORGANIZATION_LOGO } from "@/lib/structured-data";
 import SkipLink from "@/components/SkipLink";
+
+const inter = Inter({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-inter",
+  display: "swap",
+});
+
+const sourceSans3 = Source_Sans_3({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-source-sans-3",
+  display: "swap",
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+  variable: "--font-jetbrains-mono",
+  display: "swap",
+});
 
 const SOCIAL_CARD_URL = "https://convex.world/brand/social-card.png";
 
@@ -107,7 +129,12 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0F206C",
+  viewportFit: "cover",
+  colorScheme: "dark light",
+  themeColor: [
+    { media: "(prefers-color-scheme: dark)", color: "#0E1117" },
+    { media: "(prefers-color-scheme: light)", color: "#EAEEF5" },
+  ],
 };
 
 const jsonLd = [
@@ -153,23 +180,26 @@ const jsonLd = [
   },
 ];
 
+// Applies saved theme or OS prefers-color-scheme before first paint to avoid FOUC.
+const themeBootScript = `(function(){try{var t=localStorage.getItem('theme');var l=t==='light'||(t!=='dark'&&window.matchMedia('(prefers-color-scheme: light)').matches);var d=document.documentElement;d.classList.toggle('light',l);d.style.colorScheme=l?'light':'dark';document.querySelectorAll('meta[name="theme-color"]').forEach(function(m){m.setAttribute('content',l?'#EAEEF5':'#0E1117')})}catch(e){}})()`;
+
 export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html
+      lang="en"
+      className={`${inter.variable} ${sourceSans3.variable} ${jetbrainsMono.variable}`}
+      suppressHydrationWarning
+    >
       <head>
         <link rel="dns-prefetch" href="https://docs.convex.world" />
         <link rel="dns-prefetch" href={TESTNET_PEER_URL} />
         <link rel="dns-prefetch" href={PROTONET_PEER_URL} />
         <link rel="preconnect" href="https://docs.convex.world" crossOrigin="anonymous" />
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `(function(){try{var t=localStorage.getItem('theme');if(t==='light')document.documentElement.classList.add('light')}catch(e){}})()`,
-          }}
-        />
+        <script dangerouslySetInnerHTML={{ __html: themeBootScript }} />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}

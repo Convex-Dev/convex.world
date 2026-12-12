@@ -5,58 +5,155 @@
 }
 
 html {
-  font-size: 16px;
+  font-size: 100%;
+  scroll-padding-block-start: calc(var(--header-height) + var(--space-4));
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
-  overflow-x: hidden;
+  overflow-x: clip;
+  accent-color: var(--accent-primary);
+}
+
+@media (pointer: fine) {
+  html {
+    overscroll-behavior: none;
+  }
 }
 
 body {
-  font-family: var(--font-sans);
+  font-family: var(--font-body);
   font-size: var(--text-base);
   line-height: var(--leading-normal);
   color: var(--color-text-primary);
   background: var(--surface-base);
-  min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
-  overflow-x: hidden;
+  overflow-x: clip;
+}
+
+main {
+  flex: 1 0 auto;
+  width: 100%;
+}
+
+footer {
+  flex-shrink: 0;
+  margin-block-start: auto;
 }
 
 h1, h2, h3, h4, h5, h6 {
-  font-family: var(--font-sans);
+  font-family: var(--font-display);
   font-weight: 600;
   line-height: var(--leading-tight);
   color: var(--color-text-primary);
   letter-spacing: var(--tracking-tight);
+  text-wrap: balance;
 }
 
-h1 { font-size: var(--text-5xl); }
-h2 { font-size: var(--text-4xl); }
-h3 { font-size: var(--text-3xl); }
-h4 { font-size: var(--text-2xl); }
-h5 { font-size: var(--text-xl); }
-h6 { font-size: var(--text-lg); }
+h1 {
+  font-size: var(--text-hero);
+  line-height: var(--leading-display);
+  letter-spacing: var(--tracking-display);
+}
+
+h2 {
+  font-size: var(--text-section);
+}
+
+h3, h4 {
+  font-size: var(--text-lg);
+  line-height: 1.3;
+  letter-spacing: var(--tracking-snug);
+}
+
+h5, h6 {
+  font-size: var(--text-base);
+  line-height: var(--leading-snug);
+  letter-spacing: 0;
+}
 
 p {
   color: var(--color-text-secondary);
   line-height: var(--leading-normal);
-  margin-bottom: 0.75em;
+  margin-block-end: 0.75em;
+  text-wrap: pretty;
+  overflow-wrap: break-word;
 }
 
 p:last-child {
-  margin-bottom: 0;
+  margin-block-end: 0;
+}
+
+li {
+  overflow-wrap: break-word;
 }
 
 a {
-  color: var(--accent-primary);
+  color: var(--accent-text);
+  font-weight: 500;
   text-decoration: none;
   transition: color var(--transition-fast);
+  touch-action: manipulation;
 }
 
-a:hover {
-  color: var(--color-text-primary);
+/* Inline prose links use bold weight so they remain distinct without underlines (WCAG 1.4.1) */
+main :where(p, dd) a:not([class*="btn"]),
+main :where(ul, ol) li a:not([class]) {
+  font-weight: 700;
+  border-radius: 4px;
+  transition: color var(--transition-fast), background-color var(--transition-fast);
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+  touch-action: manipulation;
+}
+
+button {
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  a:hover {
+    color: var(--accent-text-hover);
+  }
+
+  main :where(p, dd) a:not([class*="btn"]):hover,
+  main :where(ul, ol) li a:not([class]):hover {
+    background-color: var(--accent-primary-subtle);
+  }
+}
+
+/* Global keyboard focus indicator (WCAG 2.4.13) */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+/* Prevent iOS Safari input auto-zoom on narrow viewports */
+@media (max-width: 767px) {
+  input,
+  select,
+  textarea {
+    font-size: 1rem;
+  }
+}
+
+/* Suppress colour transitions during a theme swap so elements update in one frame */
+.theme-switching *,
+.theme-switching *::before,
+.theme-switching *::after {
+  transition: none !important;
+}
+
+::selection {
+  background: var(--accent-primary);
+  color: var(--color-text-on-accent);
 }
 
 .sr-only {
@@ -66,21 +163,23 @@ a:hover {
   padding: 0;
   margin: -1px;
   overflow: hidden;
-  clip: rect(0, 0, 0, 0);
+  clip-path: inset(50%);
   white-space: nowrap;
   border: 0;
 }
 
-@media (max-width: 480px) {
-  html {
-    font-size: 14px;
+@media (forced-colors: active) {
+  a {
+    text-decoration: underline;
+  }
+
+  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: var(--focus-ring-width) solid Highlight;
+    outline-offset: 2px;
   }
 }
 
-/* Honour the system "reduce motion" setting. Animations jump to their end state
-   and loops stop after one pass. !important is needed to beat component rules
-   and inline animation delays. JavaScript animations check
-   usePrefersReducedMotion() in lib/reduced-motion.ts. */
+/* Honour the system reduced-motion setting; JS animations also check usePrefersReducedMotion(). */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

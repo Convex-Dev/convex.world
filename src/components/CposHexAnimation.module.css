@@ -1,0 +1,41 @@
+.root {
+  width: 100%;
+  max-width: 380px;
+  aspect-ratio: 1 / 1;
+  margin-inline: auto;
+}
+
+.svg {
+  display: block;
+  width: 100%;
+  max-width: 380px;
+  aspect-ratio: 1 / 1;
+  height: auto;
+  margin-inline: auto;
+}
+
+.outline {
+  stroke: var(--viz-ink-muted);
+  stroke-opacity: 0.2;
+}
+
+.spoke {
+  stroke: var(--viz-ink-muted);
+  stroke-opacity: 0.14;
+}
+
+.peer {
+  fill: var(--viz-ink-primary);
+  fill-opacity: 0.68;
+}
+
+.center {
+  fill: var(--viz-ink-primary);
+  fill-opacity: 0.74;
+}
+
+@media (forced-colors: active) {
+  .root {
+    forced-color-adjust: none;
+  }
+}

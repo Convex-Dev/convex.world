@@ -1,0 +1,143 @@
+.wrapper {
+  width: 100%;
+  max-width: 30rem;
+  margin-inline: auto;
+  user-select: none;
+}
+
+.svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.introGroup {
+  animation: mobileClusterIn 240ms cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+
+.bgLayer {
+  pointer-events: none;
+}
+
+.bgHex {
+  fill: none;
+  stroke: var(--viz-ink-muted, #416ba9);
+  stroke-width: 1.2;
+  opacity: 0.28;
+}
+
+:global(.light) .bgHex {
+  opacity: 0.16;
+}
+
+.bridge {
+  fill: none;
+  stroke: var(--viz-ink-primary, #6aaaee);
+  stroke-width: 1.6;
+  stroke-linecap: butt;
+  opacity: 0.48;
+}
+
+.tileLink {
+  cursor: pointer;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.tileLink:focus-visible {
+  outline: var(--focus-ring-width, 2px) solid var(--color-focus-ring, #6aaaee);
+  outline-offset: 2px;
+}
+
+.tileInteractive {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 150ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.tileLink:active .tileInteractive {
+  transform: scale(0.96);
+}
+
+.tilePolygon {
+  fill: var(--viz-surface-node, #161b24);
+  stroke: var(--viz-ink-primary, #6aaaee);
+  stroke-width: 1.6;
+  stroke-opacity: 0.65;
+  transition:
+    fill 160ms cubic-bezier(0.23, 1, 0.32, 1),
+    stroke 160ms cubic-bezier(0.23, 1, 0.32, 1),
+    stroke-opacity 160ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+:global(.light) .tilePolygon {
+  stroke-opacity: 0.45;
+}
+
+.tileLink:focus-visible .tilePolygon {
+  fill: var(--viz-surface-node-hover, #283142);
+  stroke: var(--viz-ink-strong, #b8d8eb);
+  stroke-opacity: 1;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .tileLink:hover .tilePolygon {
+    fill: var(--viz-surface-node-hover, #283142);
+    stroke: var(--viz-ink-strong, #b8d8eb);
+    stroke-opacity: 1;
+  }
+}
+
+.focusRing {
+  fill: none;
+  stroke: var(--color-focus-ring, #6aaaee);
+  stroke-width: 2.25;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.tileLink:focus-visible .focusRing {
+  opacity: 1;
+}
+
+.title {
+  font-family: var(--font-display, var(--font-sans));
+  font-size: 16px;
+  font-weight: 600;
+  fill: var(--color-text-primary, #f5f7fa);
+  letter-spacing: -0.025em;
+  pointer-events: none;
+}
+
+@keyframes mobileClusterIn {
+  from {
+    opacity: 0;
+    transform: scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .introGroup {
+    animation: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .tilePolygon {
+    fill: Canvas;
+    stroke: LinkText;
+    stroke-opacity: 1;
+  }
+
+  .title {
+    fill: CanvasText;
+  }
+
+  .focusRing {
+    stroke: Highlight;
+  }
+}

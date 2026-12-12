@@ -1,0 +1,16 @@
+.root {
+  width: 100%;
+  max-width: 440px;
+  aspect-ratio: 1 / 1;
+  margin-inline: auto;
+}
+
+.svg {
+  display: block;
+  width: 100%;
+  max-width: 440px;
+  aspect-ratio: 1 / 1;
+  height: auto;
+  margin-inline: auto;
+  overflow: visible;
+}

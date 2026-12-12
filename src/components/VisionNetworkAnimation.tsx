@@ -1,60 +1,80 @@
 "use client";
 
-import { useRef, useEffect } from "react";
-import { usePrefersReducedMotion } from "@/lib/reduced-motion";
+import { useEffect, useRef } from "react";
+import { readVizPalette, useVizLifecycle } from "@/lib/use-viz-lifecycle";
+import styles from "./VisionNetworkAnimation.module.css";
 
-/**
- * 3D rotating globe made of nodes and edges for the Vision hero.
- *
- * Represents "Building open economies for all":
- *  - Globe = global, inclusive economy
- *  - All nodes are equal peers on the surface (no center/gatekeeper)
- *  - Edges form a mesh network — open connectivity
- *  - Slow rotation reveals the full sphere — universal access
- *  - Depth-based opacity gives natural 3D appearance
- *
- * Pure SVG + math, no WebGL dependency.
- */
-
-// Globe config
+const SVG_NS = "http://www.w3.org/2000/svg";
+const VB = 400;
+const CX = VB / 2;
+const CY = VB / 2;
 const NUM_NODES = 42;
 const SPHERE_RADIUS = 200;
-const ROTATION_SPEED = 0.15; // radians per second
-const FOV = 600; // perspective field of view
+const ROTATION_SPEED = 0.15;
+const TILT = 0.15;
+const FOV = 600;
 const NODE_R_MIN = 1.5;
 const NODE_R_MAX = 4.5;
-const EDGE_ANGLE_THRESHOLD = 0.65; // radians — max angular distance for edge
+const EDGE_ANGLE_THRESHOLD = 0.65;
+const DARK_NODE_BLUE = "#7CA3DC";
 
-interface Vec3 { x: number; y: number; z: number }
+interface Vec3 {
+  x: number;
+  y: number;
+  z: number;
+}
 
-// Fibonacci sphere — evenly distributes N points on a sphere
+interface Edge {
+  a: number;
+  b: number;
+}
+
+interface Projected {
+  x: number;
+  y: number;
+  scale: number;
+  z: number;
+}
+
+interface VisionTheme {
+  edgeColor: string;
+  nodeColor: string;
+  edgeMin: number;
+  edgeRange: number;
+  nodeMin: number;
+  nodeRange: number;
+}
+
+interface SvgElements {
+  edgeEls: SVGLineElement[];
+  nodeEls: SVGCircleElement[];
+  prevOrder: number[];
+}
+
 function fibonacciSphere(n: number): Vec3[] {
   const pts: Vec3[] = [];
   const golden = Math.PI * (3 - Math.sqrt(5));
   for (let i = 0; i < n; i++) {
-    const y = 1 - (i / (n - 1)) * 2; // y goes from 1 to -1
+    const y = 1 - (i / (n - 1)) * 2;
     const radius = Math.sqrt(1 - y * y);
     const theta = golden * i;
     pts.push({
       x: Math.cos(theta) * radius,
-      y: y,
+      y,
       z: Math.sin(theta) * radius,
     });
   }
   return pts;
 }
 
-// Precompute unit sphere points and edges
 const UNIT_POINTS = fibonacciSphere(NUM_NODES);
 
-interface Edge { a: number; b: number }
 function buildEdges(): Edge[] {
   const edges: Edge[] = [];
   for (let i = 0; i < UNIT_POINTS.length; i++) {
     for (let j = i + 1; j < UNIT_POINTS.length; j++) {
       const a = UNIT_POINTS[i];
       const b = UNIT_POINTS[j];
-      // Angular distance on unit sphere = acos(dot product)
       const dot = a.x * b.x + a.y * b.y + a.z * b.z;
       if (Math.acos(Math.min(dot, 1)) <= EDGE_ANGLE_THRESHOLD) {
         edges.push({ a: i, b: j });
@@ -66,7 +86,6 @@ function buildEdges(): Edge[] {
 
 const EDGES = buildEdges();
 
-// Rotate point around Y axis
 function rotateY(p: Vec3, angle: number): Vec3 {
   const cos = Math.cos(angle);
   const sin = Math.sin(angle);
@@ -77,7 +96,6 @@ function rotateY(p: Vec3, angle: number): Vec3 {
   };
 }
 
-// Slight tilt around X axis for visual interest
 function rotateX(p: Vec3, angle: number): Vec3 {
   const cos = Math.cos(angle);
   const sin = Math.sin(angle);
@@ -88,8 +106,7 @@ function rotateX(p: Vec3, angle: number): Vec3 {
   };
 }
 
-// Project 3D to 2D with perspective
-function project(p: Vec3, cx: number, cy: number): { x: number; y: number; scale: number; z: number } {
+function project(p: Vec3, cx: number, cy: number): Projected {
   const scale = FOV / (FOV + p.z * SPHERE_RADIUS);
   return {
     x: cx + p.x * SPHERE_RADIUS * scale,
@@ -99,105 +116,175 @@ function project(p: Vec3, cx: number, cy: number): { x: number; y: number; scale
   };
 }
 
+function resolveVisionTheme(el: Element | null): VisionTheme {
+  const palette = readVizPalette(el);
+  const forcedColors = window.matchMedia("(forced-colors: active)").matches;
+  const highContrast = window.matchMedia("(prefers-contrast: more)").matches;
+  const edgeBoost = highContrast ? 0.12 : 0;
+  const nodeBoost = highContrast ? 0.16 : 0;
+
+  if (forcedColors) {
+    return {
+      edgeColor: "CanvasText",
+      nodeColor: "CanvasText",
+      edgeMin: 0.25,
+      edgeRange: 0.45,
+      nodeMin: 0.45,
+      nodeRange: 0.55,
+    };
+  }
+
+  if (palette.isLight) {
+    return {
+      edgeColor: palette.inkPrimary,
+      nodeColor: palette.inkStrong,
+      edgeMin: 0.08 + edgeBoost,
+      edgeRange: 0.24,
+      nodeMin: 0.14 + nodeBoost,
+      nodeRange: 0.68,
+    };
+  }
+
+  return {
+    edgeColor: palette.inkPrimary,
+    nodeColor: DARK_NODE_BLUE,
+    edgeMin: 0.09 + edgeBoost,
+    edgeRange: 0.24,
+    nodeMin: 0.08 + nodeBoost,
+    nodeRange: 0.62,
+  };
+}
+
 export default function VisionNetworkAnimation() {
-  const svgRef = useRef<SVGSVGElement>(null);
-  const reduceMotion = usePrefersReducedMotion();
+  const containerRef = useRef<HTMLDivElement>(null);
+  const edgesGroupRef = useRef<SVGGElement>(null);
+  const nodesGroupRef = useRef<SVGGElement>(null);
+  const elementsRef = useRef<SvgElements | null>(null);
+  const elapsedRef = useRef(0);
+  const { shouldAnimate, reduceMotion, themeTick } = useVizLifecycle(containerRef);
 
   useEffect(() => {
-    const svg = svgRef.current;
-    if (!svg) return;
+    const edgesGroup = edgesGroupRef.current;
+    const nodesGroup = nodesGroupRef.current;
+    if (!edgesGroup || !nodesGroup) return;
 
-    // Pre-create SVG elements for edges and nodes
     const edgeEls: SVGLineElement[] = EDGES.map(() => {
-      const el = document.createElementNS("http://www.w3.org/2000/svg", "line");
+      const el = document.createElementNS(SVG_NS, "line");
       el.setAttribute("stroke-width", "0.75");
       el.setAttribute("stroke-linecap", "round");
-      svg.appendChild(el);
+      edgesGroup.appendChild(el);
       return el;
     });
 
     const nodeEls: SVGCircleElement[] = UNIT_POINTS.map(() => {
-      const el = document.createElementNS("http://www.w3.org/2000/svg", "circle");
-      svg.appendChild(el);
+      const el = document.createElementNS(SVG_NS, "circle");
+      nodesGroup.appendChild(el);
       return el;
     });
 
-    const TILT = 0.15; // slight tilt for 3D depth feel
-    let raf: number;
-    let prevOrder: number[] = []; // Track previous z-order to avoid unnecessary DOM reflows
+    elementsRef.current = { edgeEls, nodeEls, prevOrder: [] };
 
-    function loop() {
-      // With reduced motion, draw the network once without rotating it
-      const angle = reduceMotion ? 0 : (performance.now() / 1000) * ROTATION_SPEED;
+    return () => {
+      edgesGroup.replaceChildren();
+      nodesGroup.replaceChildren();
+      elementsRef.current = null;
+    };
+  }, []);
 
-      // Use viewBox center (400x400), not pixel dimensions
-      const cx = 200;
-      const cy = 200;
+  useEffect(() => {
+    const elements = elementsRef.current;
+    const nodesGroup = nodesGroupRef.current;
+    if (!elements || !nodesGroup) return;
 
-      // Project all points
+    const theme = resolveVisionTheme(containerRef.current);
+    const { edgeEls, nodeEls } = elements;
+
+    for (let i = 0; i < edgeEls.length; i++) {
+      edgeEls[i].setAttribute("stroke", theme.edgeColor);
+    }
+    for (let i = 0; i < nodeEls.length; i++) {
+      nodeEls[i].setAttribute("fill", theme.nodeColor);
+    }
+
+    const renderFrame = (angle: number) => {
       const projected = UNIT_POINTS.map((p) => {
         const rotated = rotateX(rotateY(p, angle), TILT);
-        return project(rotated, cx, cy);
+        return project(rotated, CX, CY);
       });
 
-      // Update edges — all visible, back edges dimmer than front
       for (let i = 0; i < EDGES.length; i++) {
         const edge = EDGES[i];
         const pa = projected[edge.a];
         const pb = projected[edge.b];
-        const avgZ = (pa.z + pb.z) / 2;
-        const depthT = (avgZ + 1) / 2;
-        const opacity = 0.03 + 0.15 * depthT;
+        const depthT = ((pa.z + pb.z) / 2 + 1) / 2;
+        const opacity = Math.min(theme.edgeMin + theme.edgeRange * depthT, 1);
 
         const el = edgeEls[i];
         el.setAttribute("x1", pa.x.toFixed(1));
         el.setAttribute("y1", pa.y.toFixed(1));
         el.setAttribute("x2", pb.x.toFixed(1));
         el.setAttribute("y2", pb.y.toFixed(1));
-        el.setAttribute("stroke", `rgba(65,107,169,${opacity.toFixed(3)})`);
+        el.setAttribute("stroke-opacity", opacity.toFixed(3));
       }
 
-      // Sort nodes by z-depth (back to front) for proper paint order
       const indices = projected.map((_, i) => i);
       indices.sort((a, b) => projected[a].z - projected[b].z);
 
-      // Only reorder DOM when sort order actually changes
-      const orderChanged = prevOrder.length !== indices.length ||
-        indices.some((v, i) => v !== prevOrder[i]);
+      // Reorder SVG DOM only when painter z-order actually changes.
+      const orderChanged =
+        elements.prevOrder.length !== indices.length ||
+        indices.some((v, idx) => v !== elements.prevOrder[idx]);
 
       for (let order = 0; order < indices.length; order++) {
         const i = indices[order];
         const p = projected[i];
         const depthT = (p.z + 1) / 2;
         const r = NODE_R_MIN + (NODE_R_MAX - NODE_R_MIN) * depthT;
-        const opacity = 0.08 + 0.62 * depthT;
+        const opacity = Math.min(theme.nodeMin + theme.nodeRange * depthT, 1);
 
         const el = nodeEls[i];
         el.setAttribute("cx", p.x.toFixed(1));
         el.setAttribute("cy", p.y.toFixed(1));
         el.setAttribute("r", r.toFixed(2));
-        el.setAttribute("fill", `rgba(124,163,220,${opacity.toFixed(3)})`);
-        if (orderChanged) svg!.appendChild(el);
+        el.setAttribute("fill-opacity", opacity.toFixed(3));
+        if (orderChanged) nodesGroup.appendChild(el);
       }
-      if (orderChanged) prevOrder = indices;
-
-      if (!reduceMotion) raf = requestAnimationFrame(loop);
-    }
-    raf = requestAnimationFrame(loop);
-
-    return () => {
-      cancelAnimationFrame(raf);
-      edgeEls.forEach((el) => el.remove());
-      nodeEls.forEach((el) => el.remove());
+      if (orderChanged) elements.prevOrder = indices;
     };
-  }, [reduceMotion]);
+
+    renderFrame(reduceMotion ? 0 : elapsedRef.current * ROTATION_SPEED);
+
+    if (!shouldAnimate) return;
+
+    let rafId = 0;
+    let lastTime = performance.now() / 1000;
+
+    const tick = (nowMs: number) => {
+      const now = nowMs / 1000;
+      const dt = Math.min(Math.max(now - lastTime, 0), 0.05);
+      lastTime = now;
+      elapsedRef.current += dt;
+
+      renderFrame(elapsedRef.current * ROTATION_SPEED);
+      rafId = requestAnimationFrame(tick);
+    };
+
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
+  }, [shouldAnimate, reduceMotion, themeTick]);
 
   return (
-    <svg
-      ref={svgRef}
-      viewBox="0 0 400 400"
-      style={{ width: "100%", height: "100%", minHeight: 400, overflow: "visible" }}
-      xmlns="http://www.w3.org/2000/svg"
-    />
+    <div ref={containerRef} className={styles.root}>
+      <svg
+        viewBox={`0 0 ${VB} ${VB}`}
+        className={styles.svg}
+        role="img"
+        aria-label="Rotating three-dimensional globe of equal peer nodes connected in an open mesh network."
+        xmlns={SVG_NS}
+      >
+        <g ref={edgesGroupRef} />
+        <g ref={nodesGroupRef} />
+      </svg>
+    </div>
   );
 }

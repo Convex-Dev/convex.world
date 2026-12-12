@@ -1,158 +1,294 @@
 :root {
-  /* Core Surfaces — Dark palette */
-  --surface-void: #09090b;
-  --surface-base: #0f0f12;
-  --surface-elevated: #161619;
-  --surface-overlay: #1c1c20;
+  color-scheme: dark;
 
-  /* Neutral Scale */
-  --neutral-900: #18181b;
-  --neutral-800: #27272a;
-  --neutral-700: #3f3f46;
-  --neutral-600: #52525b;
-  --neutral-500: #71717a;
-  --neutral-400: #a1a1aa;
-  --neutral-300: #d4d4d8;
-  --neutral-200: #e4e4e7;
-  --neutral-100: #fafafa;
+  /* Tier 1: Raw palette primitives (anchored to Convex Pantone colours) */
+  --blue-950: #0F206C;
+  --blue-800: #1A396B;
+  --blue-700: #25467A;
+  --blue-600: #2B538F;
+  --blue-550: #335B96;
+  --blue-500: #355B94;
+  --blue-450: #416BA9;
+  --blue-300: #6AAAEE;
+  --blue-200: #9AC8F7;
+  --blue-100: #B8D8EB;
 
-  /* Primary Brand Blue — Medium Blue (PANTONE 7683 C) */
-  --accent-primary: #416BA9;
-  --accent-primary-muted: rgba(65, 107, 169, 0.2);
-  --accent-primary-subtle: rgba(65, 107, 169, 0.1);
-  --accent-primary-glow: rgba(65, 107, 169, 0.3);
+  --green-900: #244700;
+  --green-800: #2F5B00;
+  --green-700: #376400;
+  --green-400: #93D500;
+  --green-300: #A5E619;
 
-  /* Dark Blue (PANTONE 2756 C) */
-  --accent-dark: #0F206C;
-  --accent-dark-muted: rgba(15, 32, 108, 0.2);
+  --amber-700: #6E5700;
+  --amber-400: #E0CC00;
 
-  /* Sky Blue for highlights (PANTONE 284 C) */
-  --accent-highlight: #6AAAEE;
+  --red-700: #B91C1C;
+  --red-400: #F87171;
+
+  --slate-950: #090B10;
+  --slate-900: #0E1117;
+  --slate-850: #161B24;
+  --slate-800: #1F2633;
+  --slate-750: #283142;
+  --slate-700: #2A3242;
+  --slate-575: #4B5B73;
+  --slate-550: #4E5E75;
+  --slate-525: #5D6E87;
+  --slate-500: #6A788E;
+  --slate-450: #6C7C93;
+  --slate-400: #9AA6BA;
+  --slate-300: #BAC3D1;
+  --slate-250: #CFD8E6;
+  --slate-225: #CBD8EB;
+  --slate-200: #D5DFEE;
+  --slate-190: #D9E3F1;
+  --slate-175: #DCE4F0;
+  --slate-150: #E7EDF5;
+  --slate-125: #EAEEF5;
+  --slate-100: #EDF2F8;
+  --slate-50: #F7F9FC;
+  --white: #FFFFFF;
+  --ink-light-primary: #0F172A;
+  --ink-light-secondary: #3B4A60;
+
+  /* Neutral scale aliases kept for existing consumers */
+  --neutral-900: var(--slate-900);
+  --neutral-800: var(--slate-800);
+  --neutral-700: var(--slate-700);
+  --neutral-600: var(--slate-550);
+  --neutral-500: var(--slate-500);
+  --neutral-400: var(--slate-400);
+  --neutral-300: var(--slate-300);
+  --neutral-200: var(--slate-200);
+  --neutral-100: var(--slate-50);
+
+  /* Tier 2: Semantic surfaces (Dark default) */
+  --surface-void: var(--slate-950);
+  --surface-base: var(--slate-900);
+  --surface-elevated: var(--slate-850);
+  --surface-overlay: var(--slate-800);
+  --surface-interactive: var(--slate-800);
+  --surface-interactive-hover: var(--slate-750);
+  --surface-header-opaque: var(--slate-900);
+  --surface-scrim: rgba(9, 11, 16, 0.72);
+
+  /* Fixed unthemed grounds for brand logo previews */
+  --brand-ground-light: #FFFFFF;
+  --brand-ground-dark: #0F0F12;
+
+  /* Tier 2: Semantic text ink */
+  --color-text-primary: #F5F7FA;
+  --color-text-secondary: var(--slate-300);
+  --color-text-tertiary: var(--slate-400);
+  --color-text-on-accent: var(--white);
+  --color-text-on-consensus: var(--slate-950);
+
+  /* Tier 2: Brand and semantic accents */
+  --accent-primary: var(--blue-450);
+  --accent-primary-hover: var(--blue-500);
+  --accent-primary-subtle: rgba(106, 170, 238, 0.14);
+  --accent-primary-muted: rgba(106, 170, 238, 0.22);
+
+  --accent-text: var(--blue-300);
+  --accent-text-hover: var(--blue-200);
+  --accent-highlight: var(--blue-300);
   --accent-highlight-muted: rgba(106, 170, 238, 0.2);
 
-  /* Light Blue (PANTONE 290 C) */
-  --accent-light: #B8D8EB;
+  --accent-dark: var(--blue-950);
+  --accent-dark-muted: rgba(15, 32, 108, 0.2);
+  --accent-light: var(--blue-100);
   --accent-light-muted: rgba(184, 216, 235, 0.2);
 
-  /* Logo grounds — fixed light and dark backgrounds for showing logo variants; not themed */
-  --brand-ground-light: #ffffff;
-  --brand-ground-dark: #0f0f12;
+  --accent-consensus: var(--green-400);
+  --accent-consensus-fill: var(--green-400);
+  --accent-consensus-fill-hover: var(--green-300);
+  --accent-consensus-subtle: rgba(147, 213, 0, 0.14);
+  --accent-consensus-muted: rgba(147, 213, 0, 0.14);
 
-  /* Compute / Juice — Rich Yellow */
-  --accent-juice: #E0CC00;
-  --accent-juice-muted: rgba(224, 204, 0, 0.15);
+  --accent-juice: var(--amber-400);
+  --accent-juice-muted: rgba(224, 204, 0, 0.14);
+  --accent-danger: var(--red-400);
 
-  /* Consensus / Success — Apple Green */
-  --accent-consensus: #93D500;
-  --accent-consensus-muted: rgba(147, 213, 0, 0.15);
+  /* Structural input, table, focus, and photo-inset boundaries */
+  --color-border-input: var(--slate-500);
+  --color-border-table: var(--slate-700);
+  --color-focus-ring: var(--blue-300);
+  --focus-ring-width: 2px;
+  --color-image-outline: rgba(255, 255, 255, 0.1);
 
-  /* Semantic Colors — WCAG AA compliant (4.5:1 minimum for regular text) */
-  --color-text-primary: #fafafa;
-  --color-text-secondary: #b4b4bc;
-  --color-text-tertiary: #9898a0;
-  --color-border: rgba(255, 255, 255, 0.08);
-  --color-border-hover: rgba(255, 255, 255, 0.15);
-  --color-border-accent: rgba(65, 107, 169, 0.5);
+  /* Visualisation palette (Dark default) */
+  --lattice-grid-ink: rgba(106, 170, 238, 0.09);
+  --viz-surface-node: var(--slate-850);
+  --viz-surface-node-hover: var(--slate-750);
+  --viz-ink-strong: var(--blue-100);
+  --viz-ink-primary: var(--blue-300);
+  --viz-ink-muted: var(--blue-450);
+  --viz-ink-subtle: rgba(106, 170, 238, 0.22);
+  --viz-ink-axis: rgba(184, 216, 235, 0.38);
+  --viz-signal-consensus: var(--green-400);
+  --viz-signal-juice: var(--amber-400);
+  --viz-area-tint: rgba(106, 170, 238, 0.1);
 
-  /* Glass Effect */
-  --glass-bg: rgba(15, 15, 18, 0.9);
-  --glass-border: rgba(255, 255, 255, 0.08);
-  --glass-blur: 12px;
+  /* Typography families (bound to next/font/google CSS variables on <html>) */
+  --font-sans: var(--font-inter), 'Inter', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --font-display: var(--font-inter), 'Inter', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --font-body: var(--font-source-sans-3), 'Source Sans 3', 'Source Sans Pro', -apple-system, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), 'JetBrains Mono', 'Fira Code', 'SF Mono', Consolas, monospace;
 
-  /* Typography — Brand-correct */
-  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
-  --font-display: 'Inter', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
-  --font-body: 'Source Sans 3', 'Source Sans Pro', -apple-system, system-ui, sans-serif;
-  --font-mono: 'JetBrains Mono', 'Fira Code', 'SF Mono', Consolas, monospace;
-
-  /* Type Scale - WCAG AA compliant minimums */
+  /* Type scale: 3 body/UI sizes below hero + zoom-safe fluid headings */
   --text-xs: 0.875rem;
-  --text-sm: 1rem;
+  --text-sm: 0.875rem;
   --text-base: 1rem;
-  --text-lg: 1.125rem;
+  --text-editorial: 1.125rem;
+  --text-lg: 1.25rem;
   --text-xl: 1.25rem;
-  --text-2xl: 1.5rem;
-  --text-3xl: 2rem;
-  --text-4xl: 2.5rem;
-  --text-5xl: 3.5rem;
+  --text-2xl: clamp(1.375rem, 1.15rem + 0.9vw, 1.75rem);
+  --text-3xl: clamp(1.625rem, 1.25rem + 1.5vw, 2.25rem);
+  --text-4xl: clamp(2.25rem, 1.55rem + 2.75vw, 3.875rem);
+  --text-5xl: clamp(2.25rem, 1.5rem + 3.2vw, 4.25rem);
 
-  /* Line Heights */
+  --text-section: var(--text-3xl);
+  --text-hero: var(--text-4xl);
+  --text-display: var(--text-5xl);
+
+  /* Unitless line heights */
   --leading-none: 1;
+  --leading-display: 1.1;
   --leading-tight: 1.25;
-  --leading-normal: 1.5;
+  --leading-snug: 1.4;
+  --leading-normal: 1.55;
 
-  /* Letter Spacing */
+  /* Letter spacing */
+  --tracking-display: -0.03em;
   --tracking-tight: -0.02em;
+  --tracking-snug: -0.015em;
+  --tracking-code: 0.06em;
   --tracking-wide: 0.05em;
-  --tracking-wider: 0.1em;
+  --tracking-wider: 0.06em;
 
-  /* Spacing Scale - 8px Grid */
+  /* Spacing scale (4px base, 8px rhythm) */
   --space-1: 0.25rem;
   --space-2: 0.5rem;
   --space-3: 0.75rem;
   --space-4: 1rem;
+  --space-5: 1.25rem;
   --space-6: 1.5rem;
+  --space-7: 1.75rem;
   --space-8: 2rem;
   --space-10: 2.5rem;
   --space-12: 3rem;
   --space-16: 4rem;
   --space-20: 5rem;
   --space-24: 6rem;
+  --section-py: clamp(3.5rem, 2rem + 4vw, 5.5rem);
 
-  /* Border Radius */
-  --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-lg: 8px;
-  --radius-xl: 12px;
+  /* Unified border radii */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 14px;
 
-  /* Transitions */
-  --transition-fast: 20ms ease;
-  --transition-base: 50ms ease;
-  --transition-slow: 100ms ease;
+  /* Motion */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --transition-fast: 150ms var(--ease-out);
+  --transition-base: 200ms var(--ease-out);
+  --transition-slow: 280ms var(--ease-out);
 
-  /* Layout */
-  --container-max: 1400px;
-  --container-wide: 1600px;
-  --container-narrow: 800px;
-  --header-height: 90px;
-  --page-px: clamp(1em, calc(1em + (100vw - 1024px) * 0.16), 160px);
+  /* Layout bounds */
+  --container-max: 1280px;
+  --container-wide: 1440px;
+  --container-narrow: 820px;
+  --container-editorial: 720px;
+  --measure: 60ch;
+  --header-height: 64px;
+  --page-px: clamp(1rem, 4vw, 3rem);
 }
 
-/* Light Mode - Clean, professional slate-based palette */
-.light {
-  --surface-void: #f8fafc;
-  --surface-base: #f1f5f9;
-  --surface-elevated: #ffffff;
-  --surface-overlay: #e2e8f0;
-
-  --color-text-primary: #0f172a;
-  --color-text-secondary: #475569;
-  --color-text-tertiary: #64748b;
-  --color-border: rgba(15, 23, 42, 0.08);
-  --color-border-hover: rgba(15, 23, 42, 0.15);
-  --color-border-accent: rgba(65, 107, 169, 0.3);
-
-  --accent-primary: #416BA9;
-  --accent-primary-muted: rgba(65, 107, 169, 0.1);
-  --accent-primary-subtle: rgba(65, 107, 169, 0.05);
-  --accent-primary-glow: rgba(65, 107, 169, 0.12);
-
-  --accent-secondary: #6366f1;
-  --accent-secondary-muted: rgba(99, 102, 241, 0.1);
-
-  --glass-bg: rgba(248, 250, 252, 0.9);
-  --glass-border: rgba(15, 23, 42, 0.06);
+@media (min-width: 768px) {
+  :root {
+    --header-height: 72px;
+  }
 }
 
-/* Theme-specific shared surfaces */
-.light header {
-  background: rgba(255, 255, 255, 0.95);
+/* Light theme semantic overrides */
+:root.light {
+  color-scheme: light;
+
+  --surface-void: var(--slate-175);
+  --surface-base: var(--slate-125);
+  --surface-elevated: var(--white);
+  --surface-overlay: var(--white);
+  --surface-interactive: var(--slate-190);
+  --surface-interactive-hover: var(--slate-225);
+  --surface-header-opaque: var(--slate-125);
+  --surface-scrim: rgba(15, 23, 42, 0.45);
+
+  --color-text-primary: var(--ink-light-primary);
+  --color-text-secondary: var(--ink-light-secondary);
+  --color-text-tertiary: var(--slate-575);
+  --color-text-on-accent: var(--white);
+  --color-text-on-consensus: var(--white);
+
+  --accent-primary: var(--blue-550);
+  --accent-primary-hover: var(--blue-700);
+  --accent-primary-subtle: rgba(43, 83, 143, 0.1);
+  --accent-primary-muted: rgba(43, 83, 143, 0.16);
+
+  --accent-text: var(--blue-600);
+  --accent-text-hover: var(--blue-800);
+  --accent-highlight: var(--blue-600);
+  --accent-highlight-muted: rgba(43, 83, 143, 0.14);
+
+  --accent-consensus: var(--green-700);
+  --accent-consensus-fill: var(--green-800);
+  --accent-consensus-fill-hover: var(--green-900);
+  --accent-consensus-subtle: rgba(55, 100, 0, 0.1);
+  --accent-consensus-muted: rgba(55, 100, 0, 0.1);
+
+  --accent-juice: var(--amber-700);
+  --accent-juice-muted: rgba(115, 91, 0, 0.1);
+  --accent-danger: var(--red-700);
+
+  --color-border-input: var(--slate-525);
+  --color-border-table: var(--slate-250);
+  --color-focus-ring: var(--blue-600);
+  --color-image-outline: rgba(0, 0, 0, 0.1);
+
+  --lattice-grid-ink: rgba(43, 83, 143, 0.11);
+  --viz-surface-node: var(--white);
+  --viz-surface-node-hover: var(--slate-190);
+  --viz-ink-strong: var(--blue-950);
+  --viz-ink-primary: var(--blue-600);
+  --viz-ink-muted: var(--blue-450);
+  --viz-ink-subtle: rgba(15, 32, 108, 0.14);
+  --viz-ink-axis: rgba(15, 32, 108, 0.32);
+  --viz-signal-consensus: var(--green-700);
+  --viz-signal-juice: var(--amber-700);
+  --viz-area-tint: rgba(43, 83, 143, 0.08);
 }
 
-.light .lattice-bg {
-  background-image:
-    linear-gradient(rgba(14, 116, 144, 0.18) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(14, 116, 144, 0.18) 1px, transparent 1px);
-  mask-image: radial-gradient(ellipse at 50% 30%, black 0%, transparent 70%);
-  -webkit-mask-image: radial-gradient(ellipse at 50% 30%, black 0%, transparent 70%);
+/* Increased contrast support: separate overrides per appearance */
+@media (prefers-contrast: more) {
+  :root {
+    --color-text-secondary: var(--color-text-primary);
+    --color-text-tertiary: var(--slate-300);
+    --color-border-input: var(--slate-300);
+    --focus-ring-width: 3px;
+  }
+
+  :root.light {
+    --color-text-secondary: var(--color-text-primary);
+    --color-text-tertiary: var(--ink-light-secondary);
+    --color-border-input: var(--ink-light-secondary);
+    --focus-ring-width: 3px;
+  }
+}
+
+@media (forced-colors: active) {
+  :root,
+  :root.light {
+    --color-border-input: CanvasText;
+    --color-border-table: CanvasText;
+    --color-focus-ring: Highlight;
+  }
 }

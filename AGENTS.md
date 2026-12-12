@@ -48,7 +48,7 @@ src/
 │   ├── layout.tsx          # Root layout (metadata, JSON-LD, theme script)
 │   ├── page.tsx            # Homepage
 │   ├── not-found.tsx       # 404 page
-│   ├── globals.css         # Legacy component/page styles (compatibility file)
+│   ├── globals.css         # Minimal stylesheet entry point and text utilities
 │   ├── (superpowers)/      # Route group (no URL segment) — technology deep-dives:
 │   │                       #   vision, lattice, cpos, ai, superpowers, lisp, vm,
 │   │                       #   memory, cad3, cns, crdts, dids, dlfs, assets, defi,
@@ -86,7 +86,7 @@ public/
 
 - Follow the architecture in `src/styles/README.md`
 - Design tokens live in `src/styles/tokens.css`; document defaults and shared layouts live alongside it
-- Treat `src/app/globals.css` as a compatibility file for existing styles, not the default home for new rules
+- Keep `src/app/globals.css` as a minimal stylesheet entry point, not a home for component or page rules
 - Keep new reusable component styles beside the component in a CSS Module
 - Follow the existing design token system: `--surface-*`, `--accent-*`, `--text-*`, `--space-*`, `--font-*`
 - Glass effects: use `--glass-bg`, `--glass-border`, `--glass-blur`
@@ -100,7 +100,7 @@ public/
 - Page templates: `ContentPage` (standard page with nav/footer), `SuperpowerPage` (feature page)
 - The root layout renders a `SkipLink` to `#main-content`. `ContentPage` sets that id on its `<main>`; a page that renders its own `<main>` must set `id={MAIN_CONTENT_ID}` (exported by `SkipLink`)
 - Use `PageHero` and `Section` for normal content-page structure
-- Use `SectionHeader` for numbered section titles
+- Use `SectionHeader` for section titles and subtitles
 - Use `CtaSection` for repeated CTA groups, `Link` for internal navigation, and `ExtLink` for external links
 - Icons: import from `lucide-react`, reference by name via the icon map in `src/lib/icons.ts`
 
@@ -146,7 +146,7 @@ These depend on the `@convex-world/convex-ts` client library.
 
 ## Release Version Bump
 
-When a new Convex release is published, the site shows it in the footer status strip and as the Docker tag example on the Downloads page. Both read from one constant:
+When a new Convex release is published, the site shows it as the Docker tag example on the Downloads page via one constant:
 
 1. Edit `CONVEX_RELEASE_VERSION` in `src/data/release.ts` (plain `x.y.z`, no `v` prefix).
 2. Run `pnpm test` (checks the format) and `pnpm build`.

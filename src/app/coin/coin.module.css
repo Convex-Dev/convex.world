@@ -1,0 +1,507 @@
+.coinHero {
+  position: relative;
+  overflow: hidden;
+  text-align: center;
+  padding-block: clamp(2rem, 3.5vw, 3.25rem) clamp(1.5rem, 2.5vw, 2.25rem);
+}
+
+.heroInner {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 780px;
+  margin-inline: auto;
+}
+
+/* 3-character currency ticker code */
+.ticker {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  letter-spacing: var(--tracking-code);
+  color: var(--accent-text);
+  margin-block-end: var(--space-3);
+}
+
+.heroTitle {
+  font-family: var(--font-display);
+  font-size: var(--text-hero);
+  font-weight: 600;
+  line-height: var(--leading-display);
+  letter-spacing: var(--tracking-display);
+  margin-block-end: var(--space-4);
+}
+
+.tagline {
+  font-size: var(--text-lg);
+  font-weight: 400;
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+  max-width: 60ch;
+  margin-inline: auto;
+  margin-block-end: var(--space-6);
+}
+
+/* Fixed 3-column stat strip stays balanced on 320px phones without 2+1 orphan wrapping */
+.heroStats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+  gap: var(--space-3);
+  padding: var(--space-5) var(--space-4);
+  background: var(--surface-elevated);
+  border-radius: var(--radius-md);
+  width: 100%;
+  max-width: 560px;
+  margin-inline: auto;
+}
+
+@media (min-width: 520px) {
+  .heroStats {
+    gap: var(--space-6);
+    padding: var(--space-5) var(--space-6);
+  }
+}
+
+.heroStat {
+  text-align: center;
+  min-width: 0;
+}
+
+.heroStatValue {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: var(--text-2xl);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--viz-ink-primary);
+  line-height: 1.1;
+}
+
+.heroStatValue sup {
+  font-size: 0.55em;
+  vertical-align: super;
+}
+
+.heroStatLabel {
+  display: block;
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  color: var(--color-text-tertiary);
+  margin-block-start: var(--space-1);
+}
+
+.heroActions {
+  margin-block-start: var(--space-6);
+  justify-content: center;
+}
+
+@media (max-height: 500px) {
+  .coinHero {
+    padding-block: var(--space-4) var(--space-5);
+  }
+
+  .ticker {
+    margin-block-end: var(--space-2);
+  }
+
+  .heroTitle {
+    font-size: clamp(2rem, 3.5vw, 2.75rem);
+    margin-block-end: var(--space-2);
+  }
+
+  .tagline {
+    font-size: var(--text-base);
+    margin-block-end: var(--space-4);
+  }
+
+  .heroStats {
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .heroActions {
+    margin-block-start: var(--space-4);
+  }
+}
+
+/* Value cards */
+.valueSection {
+  padding-block-start: clamp(1.5rem, 2.5vw, 2.5rem);
+}
+.valueGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: var(--space-6);
+}
+
+.valueCard {
+  background: var(--surface-elevated);
+  border-radius: var(--radius-lg);
+  padding: var(--space-8) var(--space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.valueIcon {
+  color: var(--accent-text);
+  margin-block-end: var(--space-2);
+}
+
+.valueCard h3 {
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: 600;
+  color: var(--color-text-primary);
+  margin: 0;
+}
+
+.valueCard p {
+  font-size: var(--text-base);
+  line-height: var(--leading-normal);
+  color: var(--color-text-secondary);
+  margin: 0;
+}
+
+/* Free interactions surface band */
+.freeBanner {
+  background: var(--surface-elevated);
+  border-radius: var(--radius-lg);
+  padding: clamp(2.5rem, 2rem + 2.5vw, 4rem) clamp(1.5rem, 1rem + 2vw, 3rem);
+  text-align: center;
+}
+
+.freeTitle {
+  font-family: var(--font-display);
+  font-size: var(--text-section);
+  font-weight: 600;
+  line-height: var(--leading-tight);
+  letter-spacing: var(--tracking-tight);
+  margin-block-end: var(--space-8);
+}
+
+.freeAccent {
+  color: var(--accent-text);
+}
+
+.freeItems {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: var(--space-8);
+  text-align: start;
+  max-width: 960px;
+  margin-inline: auto;
+}
+
+.freeItem {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.freeCheck {
+  color: var(--accent-text);
+  flex-shrink: 0;
+  margin-block-start: 2px;
+}
+
+.freeItem strong {
+  display: block;
+  font-family: var(--font-display);
+  font-size: var(--text-base);
+  font-weight: 600;
+  color: var(--color-text-primary);
+  margin-block-end: var(--space-1);
+}
+
+.freeItem p {
+  font-size: var(--text-sm);
+  line-height: var(--leading-snug);
+  color: var(--color-text-secondary);
+  margin: 0;
+}
+
+/* Tokenomics allocation */
+.allocationWrap {
+  container-type: inline-size;
+}
+
+.allocation {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-10);
+  align-items: center;
+}
+
+@container (min-width: 720px) {
+  .allocation {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    gap: var(--space-12);
+  }
+}
+
+.allocationVisual {
+  display: flex;
+  justify-content: center;
+}
+
+.allocationRing {
+  position: relative;
+  width: min(280px, 100%);
+  aspect-ratio: 1;
+}
+
+.allocationRing svg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+  display: block;
+}
+
+.ringBg {
+  fill: none;
+  stroke: var(--viz-ink-subtle);
+  stroke-width: 8;
+}
+
+.ring25 {
+  fill: none;
+  stroke: var(--viz-signal-consensus);
+  stroke-width: 8;
+}
+
+.ring75 {
+  fill: none;
+  stroke: var(--viz-ink-primary);
+  stroke-width: 8;
+}
+
+.allocationCenter {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: var(--space-6);
+}
+
+.allocationCenterValue {
+  font-family: var(--font-mono);
+  font-size: var(--text-3xl);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: var(--leading-none);
+  color: var(--color-text-primary);
+}
+
+.allocationCenterLabel {
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--color-text-tertiary);
+  margin-block-start: var(--space-2);
+}
+
+.allocationDetails {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.allocationCard {
+  background: var(--surface-elevated);
+  border-radius: var(--radius-lg);
+  padding: var(--space-6);
+}
+
+.percentConsensus {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: var(--text-3xl);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: var(--leading-none);
+  color: var(--viz-signal-consensus);
+  margin-block-end: var(--space-3);
+}
+
+.percentPrimary {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: var(--text-3xl);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: var(--leading-none);
+  color: var(--viz-ink-primary);
+  margin-block-end: var(--space-3);
+}
+
+.allocationCard h4 {
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: 600;
+  color: var(--color-text-primary);
+  margin-block-end: var(--space-2);
+}
+
+.allocationCard p {
+  font-size: var(--text-base);
+  line-height: var(--leading-normal);
+  color: var(--color-text-secondary);
+  margin: 0;
+}
+
+.tokenomicsAction {
+  display: flex;
+  justify-content: center;
+  margin-block-start: var(--space-10);
+}
+
+/* Release curve */
+.curveWrap {
+  container-type: inline-size;
+}
+
+.curveGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-8);
+  align-items: center;
+}
+
+@container (min-width: 760px) {
+  .curveGrid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    gap: var(--space-10);
+  }
+}
+
+.formulaBox {
+  background: var(--surface-elevated);
+  border-radius: var(--radius-lg);
+  padding: var(--space-6);
+  margin-block-end: var(--space-6);
+}
+
+.formulaCode {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: var(--text-lg);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent-text);
+  text-align: center;
+  margin-block-end: var(--space-4);
+}
+
+.formulaLegend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-3) var(--space-6);
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+}
+
+.formulaLegend strong {
+  color: var(--color-text-primary);
+  font-family: var(--font-mono);
+}
+
+.formulaCopy {
+  font-size: var(--text-base);
+  line-height: var(--leading-normal);
+  color: var(--color-text-secondary);
+  max-width: var(--measure);
+}
+
+.curveChart {
+  background: var(--surface-elevated);
+  border-radius: var(--radius-lg);
+  padding: var(--space-6);
+  min-width: 0;
+}
+
+/* Coin CTA */
+.cta {
+  text-align: center;
+  max-width: var(--container-narrow);
+  margin-inline: auto;
+  padding-block: var(--section-py);
+  padding-inline: var(--space-4);
+}
+
+.cta h3 {
+  font-family: var(--font-display);
+  font-size: var(--text-section);
+  font-weight: 600;
+  line-height: var(--leading-tight);
+  letter-spacing: var(--tracking-tight);
+  margin-block-end: var(--space-4);
+}
+
+.cta p {
+  font-size: var(--text-base);
+  line-height: var(--leading-normal);
+  color: var(--color-text-secondary);
+  max-width: 68ch;
+  margin-inline: auto;
+  margin-block-end: var(--space-8);
+}
+
+.ctaLinks {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-4) var(--space-8);
+  margin-block-start: var(--space-8);
+}
+
+.ctaLink {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--accent-text);
+  text-decoration: none;
+  transition: color var(--transition-fast);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ctaLink:hover {
+    color: var(--accent-text-hover);
+  }
+}
+
+.linkLabel {
+  text-box: trim-both cap alphabetic;
+}
+
+.linkIcon {
+  flex-shrink: 0;
+}
+
+@supports not (text-box: trim-both cap alphabetic) {
+  .linkIcon {
+    transform: translateY(-0.5px);
+  }
+}
+
+@media (forced-colors: active) {
+  .heroStats,
+  .valueCard,
+  .freeBanner,
+  .allocationCard,
+  .formulaBox,
+  .curveChart {
+    border: 1px solid CanvasText;
+  }
+}

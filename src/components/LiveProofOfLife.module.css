@@ -1,0 +1,136 @@
+.strip {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-6, 1.5rem) var(--space-8, 2rem);
+  width: 100%;
+  padding: var(--space-6, 1.5rem) var(--space-8, 2rem);
+  background: var(--surface-elevated, #161B24);
+  border-radius: var(--radius-lg, 8px);
+  overflow: hidden;
+}
+
+.heartbeatBar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--viz-signal-consensus, #93D500);
+  transform-origin: left center;
+  transform: scaleX(0);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.heartbeatBarActive {
+  animation: heartbeatSweep 280ms cubic-bezier(0.23, 1, 0.32, 1) forwards;
+}
+
+@keyframes heartbeatSweep {
+  0% {
+    transform: scaleX(0);
+    opacity: 0.75;
+  }
+  70% {
+    transform: scaleX(1);
+    opacity: 0.75;
+  }
+  100% {
+    transform: scaleX(1);
+    opacity: 0;
+  }
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2, 0.5rem);
+  flex-shrink: 0;
+}
+
+.statusIcon {
+  flex-shrink: 0;
+  color: var(--viz-signal-consensus, #93D500);
+}
+
+.statusIconOffline {
+  color: var(--viz-signal-juice, #E0CC00);
+}
+
+.statusText {
+  font-family: var(--font-mono, monospace);
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--viz-signal-consensus, #93D500);
+  text-box: trim-both cap alphabetic;
+}
+
+.statusTextOffline {
+  color: var(--viz-signal-juice, #E0CC00);
+}
+
+@supports not (text-box: trim-both cap alphabetic) {
+  .statusIcon {
+    transform: translateY(-0.5px);
+  }
+}
+
+.metrics {
+  flex: 1 1 480px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(136px, 1fr));
+  gap: var(--space-4, 1rem) var(--space-6, 1.5rem);
+}
+
+.item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1, 0.25rem);
+}
+
+.label {
+  font-family: var(--font-body, sans-serif);
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--color-text-tertiary, #9AA6BA);
+}
+
+.value {
+  font-family: var(--font-mono, monospace);
+  font-size: 1.25rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  color: var(--color-text-primary, #F5F7FA);
+}
+
+@media (max-width: 600px) {
+  .strip {
+    padding: var(--space-4, 1rem);
+    gap: var(--space-4, 1rem);
+  }
+
+  .metrics {
+    flex-basis: 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .value {
+    font-size: 1.0625rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .heartbeatBarActive {
+    animation: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .strip {
+    border: 1px solid CanvasText;
+  }
+}

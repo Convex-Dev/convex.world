@@ -1,66 +1,59 @@
 "use client";
 
-import { useRef, useEffect } from "react";
-import { usePrefersReducedMotion } from "@/lib/reduced-motion";
+import { useEffect, useRef } from "react";
+import { readVizPalette, useVizLifecycle } from "@/lib/use-viz-lifecycle";
+import styles from "./AgentLatticeAnimation.module.css";
 
-/**
- * Living agent network — 3D sphere of nodes that continuously grows,
- * propagates signals, and expands, representing the agentic economy.
- *
- *  - Fibonacci sphere for mathematically even node distribution
- *  - Slow Y-axis rotation + X tilt reveals 3D depth
- *  - Each node drifts via unique sinusoidal oscillation (golden ratio phases)
- *  - BFS broadcast waves propagate through the network graph
- *  - Receiving nodes swell on signal arrival (super-linear energy response)
- *  - Two-layer radius system:
- *      1. Growth radius — logarithmic expansion as nodes join
- *      2. Energy radius — collective breathing on broadcast activity
- *  - Green signal particles travel along edges during broadcasts
- *  - Network grows continuously: spawn rate accelerates over time
- *
- * Pure SVG + math, no external dependencies.
- */
-
-// ── Geometry ──────────────────────────────────────────────────────
+const SVG_NS = "http://www.w3.org/2000/svg";
 const VB = 400;
 const CX = VB / 2;
 const CY = VB / 2;
 const FOV = 600;
-const INITIAL_NODES = 14;
+const INITIAL_NODES = 44;
 const MAX_NODES = 80;
 const EDGE_ANGLE_THRESHOLD = 0.82;
 
-// ── Growth ────────────────────────────────────────────────────────
-const RADIUS_BASE = 120;          // starting sphere radius
-const RADIUS_GROWTH = 0.28;      // logarithmic growth coefficient
-const GROWTH_SMOOTHING = 2;      // how fast radius tracks growth target
+const RADIUS_BASE = 154;
+const RADIUS_GROWTH = 0.27;
+const GROWTH_SMOOTHING = 2;
 
-// ── Motion ────────────────────────────────────────────────────────
-const ROTATION_SPEED = 0.1;      // rad/s
-const TILT = 0.18;               // X-axis tilt for depth
-const DRIFT_AMP = 0.035;        // per-node surface drift amplitude
+const ROTATION_SPEED = 0.1;
+const TILT = 0.18;
+const DRIFT_AMP = 0.035;
 const NODE_R_MIN = 2;
 const NODE_R_MAX = 5;
 
-// ── Signals ───────────────────────────────────────────────────────
 const BROADCAST_INTERVAL = 3.5;
 const SIGNAL_DURATION = 0.8;
 const SIGNAL_R = 2.5;
 const ENERGY_DECAY = 0.982;
 
-// ── Spawning ──────────────────────────────────────────────────────
 const SPAWN_INTERVAL_INITIAL = 4.0;
 const SPAWN_INTERVAL_MIN = 1.5;
-const SPAWN_ACCELERATION = 0.94;  // multiply interval by this each spawn
+const SPAWN_ACCELERATION = 0.94;
 
-// ── Energy expansion ──────────────────────────────────────────────
 const EXPANSION_STRENGTH = 0.18;
 const EXPANSION_SMOOTHING = 4;
 
-// ── Types ─────────────────────────────────────────────────────────
-interface Vec3 { x: number; y: number; z: number }
-interface Edge { a: number; b: number }
-interface Signal { fromIdx: number; toIdx: number; startTime: number }
+const PHI = Math.PI * (3 - Math.sqrt(5));
+const DARK_LATTICE_BLUE = "#7CA3DC";
+
+interface Vec3 {
+  x: number;
+  y: number;
+  z: number;
+}
+
+interface Edge {
+  a: number;
+  b: number;
+}
+
+interface Signal {
+  fromIdx: number;
+  toIdx: number;
+  startTime: number;
+}
 
 interface BroadcastWave {
   frontier: number[];
@@ -68,8 +61,47 @@ interface BroadcastWave {
   nextTime: number;
 }
 
-// ── Math ──────────────────────────────────────────────────────────
-const PHI = Math.PI * (3 - Math.sqrt(5));
+interface Projected {
+  x: number;
+  y: number;
+  scale: number;
+  z: number;
+}
+
+interface AgentTheme {
+  edgeColor: string;
+  nodeColor: string;
+  signalColor: string;
+  edgeMin: number;
+  edgeRange: number;
+  edgeMax: number;
+  nodeMin: number;
+  nodeRange: number;
+  nodeMax: number;
+  signalFillOpacity: number;
+  signalPeakOpacity: number;
+}
+
+interface SimState {
+  visibleCount: number;
+  smoothGrowth: number;
+  smoothRadius: number;
+  spawnInterval: number;
+  simTime: number;
+  prevOrder: number[];
+  energy: number[];
+  birthTime: number[];
+  edges: Edge[];
+  edgeEls: SVGLineElement[];
+  nodeEls: SVGCircleElement[];
+  signals: Signal[];
+  signalEls: SVGCircleElement[];
+  signalPool: SVGCircleElement[];
+  waves: BroadcastWave[];
+  nextBroadcast: number;
+  nextSpawn: number;
+  theme: AgentTheme;
+}
 
 function fibonacciSphere(n: number): Vec3[] {
   const pts: Vec3[] = [];
@@ -82,22 +114,45 @@ function fibonacciSphere(n: number): Vec3[] {
   return pts;
 }
 
+// Reorder latitude-sorted sphere points via Van der Corput bit-reversal so any
+// initial prefix covers the full sphere evenly rather than clustering at one pole.
+function interleaveSphereOrder(points: readonly Vec3[]): Vec3[] {
+  const n = points.length;
+  const bits = Math.ceil(Math.log2(n));
+  const limit = 1 << bits;
+  const ordered: Vec3[] = [];
+  for (let i = 0; i < limit; i++) {
+    let rev = 0;
+    let x = i;
+    for (let b = 0; b < bits; b++) {
+      rev = (rev << 1) | (x & 1);
+      x >>= 1;
+    }
+    if (rev < n) ordered.push(points[rev]);
+  }
+  return ordered;
+}
+
+const ALL_BASE_POSITIONS = interleaveSphereOrder(fibonacciSphere(MAX_NODES));
+
 function normalize(v: Vec3): Vec3 {
   const len = Math.sqrt(v.x * v.x + v.y * v.y + v.z * v.z) || 1;
   return { x: v.x / len, y: v.y / len, z: v.z / len };
 }
 
 function rotateY(p: Vec3, a: number): Vec3 {
-  const c = Math.cos(a), s = Math.sin(a);
+  const c = Math.cos(a);
+  const s = Math.sin(a);
   return { x: p.x * c + p.z * s, y: p.y, z: -p.x * s + p.z * c };
 }
 
 function rotateX(p: Vec3, a: number): Vec3 {
-  const c = Math.cos(a), s = Math.sin(a);
+  const c = Math.cos(a);
+  const s = Math.sin(a);
   return { x: p.x, y: p.y * c - p.z * s, z: p.y * s + p.z * c };
 }
 
-function project(p: Vec3, radius: number): { x: number; y: number; scale: number; z: number } {
+function project(p: Vec3, radius: number): Projected {
   const wz = p.z * radius;
   const scale = FOV / (FOV + wz);
   return {
@@ -108,11 +163,10 @@ function project(p: Vec3, radius: number): { x: number; y: number; scale: number
   };
 }
 
-// Smooth per-node drift — unique sinusoidal pattern on the sphere surface
 function driftedPosition(base: Vec3, index: number, t: number): Vec3 {
   const f1 = 0.25 + index * 0.017;
   const f2 = 0.18 + index * 0.013;
-  const p1 = index * 1.618; // golden ratio phase offsets
+  const p1 = index * 1.618;
   const p2 = index * 2.399;
   const dx = Math.sin(t * f1 + p1) * DRIFT_AMP;
   const dy = Math.sin(t * f2 + p2) * DRIFT_AMP;
@@ -120,20 +174,19 @@ function driftedPosition(base: Vec3, index: number, t: number): Vec3 {
   return normalize({ x: base.x + dx, y: base.y + dy, z: base.z + dz });
 }
 
-// Logarithmic growth radius — decelerating expansion as network densifies
 function growthRadius(nodeCount: number): number {
   const growth = Math.log(1 + (nodeCount - INITIAL_NODES) / INITIAL_NODES);
   return RADIUS_BASE * (1 + RADIUS_GROWTH * growth);
 }
 
-// Build edges based on angular proximity on the unit sphere
-function buildEdges(positions: Vec3[], count: number): Edge[] {
+function buildEdges(positions: readonly Vec3[], count: number): Edge[] {
   const edges: Edge[] = [];
   for (let i = 0; i < count; i++) {
     for (let j = i + 1; j < count; j++) {
-      const dot = positions[i].x * positions[j].x +
-                  positions[i].y * positions[j].y +
-                  positions[i].z * positions[j].z;
+      const dot =
+        positions[i].x * positions[j].x +
+        positions[i].y * positions[j].y +
+        positions[i].z * positions[j].z;
       if (Math.acos(Math.min(dot, 1)) <= EDGE_ANGLE_THRESHOLD) {
         edges.push({ a: i, b: j });
       }
@@ -142,257 +195,378 @@ function buildEdges(positions: Vec3[], count: number): Edge[] {
   return edges;
 }
 
-// Frame-rate independent exponential interpolation
 function expLerp(current: number, target: number, rate: number, dt: number): number {
   return current + (target - current) * (1 - Math.exp(-dt * rate));
 }
 
-// ── Component ─────────────────────────────────────────────────────
+function resolveAgentTheme(el: Element | null): AgentTheme {
+  const palette = readVizPalette(el);
+  const forcedColors = window.matchMedia("(forced-colors: active)").matches;
+  const highContrast = window.matchMedia("(prefers-contrast: more)").matches;
+  const boost = highContrast ? 0.12 : 0;
+
+  if (forcedColors) {
+    return {
+      edgeColor: "CanvasText",
+      nodeColor: "CanvasText",
+      signalColor: "Highlight",
+      edgeMin: 0.28,
+      edgeRange: 0.35,
+      edgeMax: 0.85,
+      nodeMin: 0.45,
+      nodeRange: 0.55,
+      nodeMax: 1,
+      signalFillOpacity: 1,
+      signalPeakOpacity: 1,
+    };
+  }
+
+  if (palette.isLight) {
+    return {
+      edgeColor: palette.inkPrimary,
+      nodeColor: palette.inkStrong,
+      signalColor: palette.signalConsensus,
+      edgeMin: 0.14 + boost,
+      edgeRange: 0.24,
+      edgeMax: 0.68,
+      nodeMin: 0.18 + boost,
+      nodeRange: 0.62,
+      nodeMax: 0.94,
+      signalFillOpacity: 0.95,
+      signalPeakOpacity: 0.92,
+    };
+  }
+
+  return {
+    edgeColor: DARK_LATTICE_BLUE,
+    nodeColor: DARK_LATTICE_BLUE,
+    signalColor: palette.signalConsensus,
+    edgeMin: 0.18 + boost,
+    edgeRange: 0.22,
+    edgeMax: 0.6,
+    nodeMin: 0.15 + boost,
+    nodeRange: 0.55,
+    nodeMax: 0.9,
+    signalFillOpacity: 0.8,
+    signalPeakOpacity: 0.8,
+  };
+}
+
 export default function AgentLatticeAnimation() {
-  const svgRef = useRef<SVGSVGElement>(null);
-  const reduceMotion = usePrefersReducedMotion();
+  const containerRef = useRef<HTMLDivElement>(null);
+  const edgesGroupRef = useRef<SVGGElement>(null);
+  const nodesGroupRef = useRef<SVGGElement>(null);
+  const signalsGroupRef = useRef<SVGGElement>(null);
+  const simRef = useRef<SimState | null>(null);
+  const { shouldAnimate, reduceMotion, themeTick } = useVizLifecycle(containerRef);
 
   useEffect(() => {
-    const svg = svgRef.current;
-    if (!svg) return;
+    const edgesGroup = edgesGroupRef.current;
+    const nodesGroup = nodesGroupRef.current;
+    const signalsGroup = signalsGroupRef.current;
+    if (!edgesGroup || !nodesGroup || !signalsGroup) return;
 
-    const allBasePositions = fibonacciSphere(MAX_NODES);
-
-    // With reduced motion, draw the fully grown network once instead of animating its growth
+    // Under reduced motion, draw the fully grown network once instead of animating growth.
     const initialNodes = reduceMotion ? MAX_NODES : INITIAL_NODES;
+    const initialGrowth = growthRadius(initialNodes);
+    const theme = resolveAgentTheme(containerRef.current);
 
-    // ── Mutable state ──
-    let visibleCount = initialNodes;
-    let smoothGrowth = growthRadius(initialNodes);
-    let smoothRadius = smoothGrowth;
-    let spawnInterval = SPAWN_INTERVAL_INITIAL;
-    let prevTime = performance.now() / 1000;
-    let prevOrder: number[] = [];
-    let raf: number;
+    const birthTime: number[] = Array.from({ length: MAX_NODES }, (_, i) =>
+      i < initialNodes ? -10 : Infinity,
+    );
+    const edges = buildEdges(ALL_BASE_POSITIONS, initialNodes);
 
-    const energy: number[] = new Array(MAX_NODES).fill(0);
-    const birthTime: number[] = [];
-    for (let i = 0; i < MAX_NODES; i++) {
-      birthTime.push(i < initialNodes ? -10 : Infinity);
+    const edgeEls: SVGLineElement[] = edges.map(() => {
+      const el = document.createElementNS(SVG_NS, "line");
+      el.setAttribute("stroke-width", "0.6");
+      el.setAttribute("stroke-linecap", "round");
+      el.setAttribute("stroke", theme.edgeColor);
+      edgesGroup.appendChild(el);
+      return el;
+    });
+
+    const nodeEls: SVGCircleElement[] = Array.from({ length: MAX_NODES }, () => {
+      const el = document.createElementNS(SVG_NS, "circle");
+      el.setAttribute("opacity", "0");
+      el.setAttribute("fill", theme.nodeColor);
+      nodesGroup.appendChild(el);
+      return el;
+    });
+
+    simRef.current = {
+      visibleCount: initialNodes,
+      smoothGrowth: initialGrowth,
+      smoothRadius: initialGrowth,
+      spawnInterval: SPAWN_INTERVAL_INITIAL,
+      simTime: 0,
+      prevOrder: [],
+      energy: new Array<number>(MAX_NODES).fill(0),
+      birthTime,
+      edges,
+      edgeEls,
+      nodeEls,
+      signals: [],
+      signalEls: [],
+      signalPool: [],
+      waves: [],
+      nextBroadcast: 2.0,
+      nextSpawn: 3.0,
+      theme,
+    };
+
+    return () => {
+      edgesGroup.replaceChildren();
+      nodesGroup.replaceChildren();
+      signalsGroup.replaceChildren();
+      simRef.current = null;
+    };
+  }, [reduceMotion]);
+
+  useEffect(() => {
+    const sim = simRef.current;
+    const edgesGroup = edgesGroupRef.current;
+    const nodesGroup = nodesGroupRef.current;
+    const signalsGroup = signalsGroupRef.current;
+    if (!sim || !edgesGroup || !nodesGroup || !signalsGroup) return;
+
+    const theme = resolveAgentTheme(containerRef.current);
+    sim.theme = theme;
+
+    for (let i = 0; i < sim.edgeEls.length; i++) {
+      sim.edgeEls[i].setAttribute("stroke", theme.edgeColor);
+    }
+    for (let i = 0; i < sim.nodeEls.length; i++) {
+      sim.nodeEls[i].setAttribute("fill", theme.nodeColor);
+    }
+    for (let i = 0; i < sim.signalEls.length; i++) {
+      sim.signalEls[i].setAttribute("fill", theme.signalColor);
+      sim.signalEls[i].setAttribute("fill-opacity", String(theme.signalFillOpacity));
+    }
+    for (let i = 0; i < sim.signalPool.length; i++) {
+      sim.signalPool[i].setAttribute("fill", theme.signalColor);
+      sim.signalPool[i].setAttribute("fill-opacity", String(theme.signalFillOpacity));
     }
 
-    let edges = buildEdges(allBasePositions, visibleCount);
-
-    // ── SVG element pools ──
-    const edgeEls: SVGLineElement[] = [];
-    const nodeEls: SVGCircleElement[] = [];
-    const signals: Signal[] = [];
-    const signalEls: SVGCircleElement[] = [];
-    const signalPool: SVGCircleElement[] = [];
-
-    function syncEdgeEls() {
-      while (edgeEls.length > edges.length) edgeEls.pop()!.remove();
-      while (edgeEls.length < edges.length) {
-        const el = document.createElementNS("http://www.w3.org/2000/svg", "line");
+    const syncEdgeEls = () => {
+      while (sim.edgeEls.length > sim.edges.length) {
+        sim.edgeEls.pop()?.remove();
+      }
+      while (sim.edgeEls.length < sim.edges.length) {
+        const el = document.createElementNS(SVG_NS, "line");
         el.setAttribute("stroke-width", "0.6");
         el.setAttribute("stroke-linecap", "round");
-        svg!.insertBefore(el, svg!.firstChild);
-        edgeEls.push(el);
+        el.setAttribute("stroke", sim.theme.edgeColor);
+        edgesGroup.appendChild(el);
+        sim.edgeEls.push(el);
       }
-    }
+    };
 
-    for (let i = 0; i < MAX_NODES; i++) {
-      const el = document.createElementNS("http://www.w3.org/2000/svg", "circle");
-      el.setAttribute("opacity", "0");
-      svg.appendChild(el);
-      nodeEls.push(el);
-    }
-
-    syncEdgeEls();
-
-    function getSignalEl(): SVGCircleElement {
-      if (signalPool.length > 0) return signalPool.pop()!;
-      const el = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+    const getSignalEl = (): SVGCircleElement => {
+      const pooled = sim.signalPool.pop();
+      if (pooled) return pooled;
+      const el = document.createElementNS(SVG_NS, "circle");
       el.setAttribute("r", String(SIGNAL_R));
-      el.setAttribute("fill", "rgba(147,213,0,0.8)");
-      svg!.appendChild(el);
+      el.setAttribute("fill", sim.theme.signalColor);
+      el.setAttribute("fill-opacity", String(sim.theme.signalFillOpacity));
+      signalsGroup.appendChild(el);
       return el;
-    }
+    };
 
-    // ── Event state ──
-    const waves: BroadcastWave[] = [];
-    const t0 = prevTime;
-    let nextBroadcast = t0 + 2.0;
-    let nextSpawn = t0 + 3.0;
+    const renderFrame = (dt: number, advance: boolean) => {
+      if (advance) {
+        sim.simTime += dt;
+        const now = sim.simTime;
 
-    function loop() {
-      const now = performance.now() / 1000;
-      const elapsed = now - t0;
-      const dt = now - prevTime;
-      prevTime = now;
+        // Match 60 fps exponential energy decay across 60 Hz and high-refresh displays.
+        const decay = Math.pow(ENERGY_DECAY, dt * 60);
+        for (let i = 0; i < sim.visibleCount; i++) {
+          sim.energy[i] *= decay;
+        }
 
-      // ── Energy decay ──
-      for (let i = 0; i < visibleCount; i++) {
-        energy[i] *= ENERGY_DECAY;
-      }
+        if (now >= sim.nextBroadcast && sim.visibleCount > 0) {
+          const origin = Math.floor(Math.random() * sim.visibleCount);
+          sim.energy[origin] = Math.min(sim.energy[origin] + 1.0, 1);
+          sim.waves.push({
+            frontier: [origin],
+            visited: new Set([origin]),
+            nextTime: now + SIGNAL_DURATION * 0.7,
+          });
+          sim.nextBroadcast = now + BROADCAST_INTERVAL + Math.random() * 1.5;
+        }
 
-      // ── Broadcast events ──
-      if (now >= nextBroadcast && visibleCount > 0) {
-        const origin = Math.floor(Math.random() * visibleCount);
-        energy[origin] = Math.min(energy[origin] + 1.0, 1);
-        waves.push({
-          frontier: [origin],
-          visited: new Set([origin]),
-          nextTime: now + SIGNAL_DURATION * 0.7,
-        });
-        nextBroadcast = now + BROADCAST_INTERVAL + Math.random() * 1.5;
-      }
-
-      // Propagate waves through network (BFS)
-      for (let w = waves.length - 1; w >= 0; w--) {
-        const wave = waves[w];
-        if (now >= wave.nextTime && wave.frontier.length > 0) {
-          const next: number[] = [];
-          for (const nodeIdx of wave.frontier) {
-            for (const edge of edges) {
-              const nb = edge.a === nodeIdx ? edge.b : edge.b === nodeIdx ? edge.a : -1;
-              if (nb >= 0 && !wave.visited.has(nb)) {
-                wave.visited.add(nb);
-                next.push(nb);
-                // Energy deferred — injected when signal arrives (see signal completion below)
-                signals.push({ fromIdx: nodeIdx, toIdx: nb, startTime: now });
-                signalEls.push(getSignalEl());
+        for (let w = sim.waves.length - 1; w >= 0; w--) {
+          const wave = sim.waves[w];
+          if (now >= wave.nextTime && wave.frontier.length > 0) {
+            const next: number[] = [];
+            for (const nodeIdx of wave.frontier) {
+              for (const edge of sim.edges) {
+                const nb = edge.a === nodeIdx ? edge.b : edge.b === nodeIdx ? edge.a : -1;
+                if (nb >= 0 && !wave.visited.has(nb)) {
+                  wave.visited.add(nb);
+                  next.push(nb);
+                  sim.signals.push({ fromIdx: nodeIdx, toIdx: nb, startTime: now });
+                  sim.signalEls.push(getSignalEl());
+                }
               }
             }
+            wave.frontier = next;
+            wave.nextTime = now + SIGNAL_DURATION;
+            if (next.length === 0) sim.waves.splice(w, 1);
           }
-          wave.frontier = next;
-          wave.nextTime = now + SIGNAL_DURATION;
-          if (next.length === 0) waves.splice(w, 1);
         }
+
+        if (now >= sim.nextSpawn && sim.visibleCount < MAX_NODES) {
+          sim.birthTime[sim.visibleCount] = now;
+          sim.visibleCount++;
+          sim.edges = buildEdges(ALL_BASE_POSITIONS, sim.visibleCount);
+          syncEdgeEls();
+          sim.spawnInterval = Math.max(SPAWN_INTERVAL_MIN, sim.spawnInterval * SPAWN_ACCELERATION);
+          sim.nextSpawn = now + sim.spawnInterval + Math.random() * sim.spawnInterval * 0.4;
+        }
+
+        const targetGrowth = growthRadius(sim.visibleCount);
+        sim.smoothGrowth = expLerp(sim.smoothGrowth, targetGrowth, GROWTH_SMOOTHING, dt);
+
+        let totalEnergy = 0;
+        for (let i = 0; i < sim.visibleCount; i++) totalEnergy += sim.energy[i];
+        const meanEnergy = totalEnergy / sim.visibleCount;
+        const targetRadius = sim.smoothGrowth * (1 + meanEnergy * EXPANSION_STRENGTH);
+        sim.smoothRadius = expLerp(sim.smoothRadius, targetRadius, EXPANSION_SMOOTHING, dt);
       }
 
-      // ── Spawn new nodes ──
-      if (now >= nextSpawn && visibleCount < MAX_NODES) {
-        birthTime[visibleCount] = now;
-        visibleCount++;
-        edges = buildEdges(allBasePositions, visibleCount);
-        syncEdgeEls();
-        spawnInterval = Math.max(SPAWN_INTERVAL_MIN, spawnInterval * SPAWN_ACCELERATION);
-        nextSpawn = now + spawnInterval + Math.random() * spawnInterval * 0.4;
-      }
+      const now = sim.simTime;
+      const rotAngle = now * ROTATION_SPEED;
+      const projected: Projected[] = [];
 
-      // ── Two-layer radius: growth + energy breathing ──
-      const targetGrowth = growthRadius(visibleCount);
-      smoothGrowth = expLerp(smoothGrowth, targetGrowth, GROWTH_SMOOTHING, dt);
-
-      let totalEnergy = 0;
-      for (let i = 0; i < visibleCount; i++) totalEnergy += energy[i];
-      const meanEnergy = totalEnergy / visibleCount;
-      const targetRadius = smoothGrowth * (1 + meanEnergy * EXPANSION_STRENGTH);
-      smoothRadius = expLerp(smoothRadius, targetRadius, EXPANSION_SMOOTHING, dt);
-
-      // ── Compute projected positions ──
-      const rotAngle = elapsed * ROTATION_SPEED;
-      const projected: { x: number; y: number; scale: number; z: number }[] = [];
-
-      for (let i = 0; i < visibleCount; i++) {
-        const drifted = driftedPosition(allBasePositions[i], i, elapsed);
+      for (let i = 0; i < sim.visibleCount; i++) {
+        const drifted = driftedPosition(ALL_BASE_POSITIONS[i], i, now);
         const rotated = rotateX(rotateY(drifted, rotAngle), TILT);
-        projected.push(project(rotated, smoothRadius));
+        projected.push(project(rotated, sim.smoothRadius));
       }
 
-      // ── Render edges ──
-      for (let i = 0; i < edges.length; i++) {
-        const edge = edges[i];
-        if (edge.a >= projected.length || edge.b >= projected.length) continue;
-        const pa = projected[edge.a], pb = projected[edge.b];
-        const depthT = ((pa.z + pb.z) / 2 + 1) / 2;
-        const edgeEnergy = (energy[edge.a] + energy[edge.b]) / 2;
-        const energyBoost = edgeEnergy * edgeEnergy * 0.5;
-        const fadeA = Math.min((now - birthTime[edge.a]) * 1.5, 1);
-        const fadeB = Math.min((now - birthTime[edge.b]) * 1.5, 1);
-        const opacity = Math.min((0.18 + 0.22 * depthT + energyBoost) * fadeA * fadeB, 0.6);
+      const activeTheme = sim.theme;
 
-        const el = edgeEls[i];
+      for (let i = 0; i < sim.edges.length; i++) {
+        const edge = sim.edges[i];
+        if (edge.a >= projected.length || edge.b >= projected.length) continue;
+        const pa = projected[edge.a];
+        const pb = projected[edge.b];
+        const depthT = ((pa.z + pb.z) / 2 + 1) / 2;
+        const edgeEnergy = (sim.energy[edge.a] + sim.energy[edge.b]) / 2;
+        const energyBoost = edgeEnergy * edgeEnergy * 0.5;
+        const fadeA = Math.min((now - sim.birthTime[edge.a]) * 1.5, 1);
+        const fadeB = Math.min((now - sim.birthTime[edge.b]) * 1.5, 1);
+        const opacity = Math.min(
+          (activeTheme.edgeMin + activeTheme.edgeRange * depthT + energyBoost) * fadeA * fadeB,
+          activeTheme.edgeMax,
+        );
+
+        const el = sim.edgeEls[i];
         el.setAttribute("x1", pa.x.toFixed(1));
         el.setAttribute("y1", pa.y.toFixed(1));
         el.setAttribute("x2", pb.x.toFixed(1));
         el.setAttribute("y2", pb.y.toFixed(1));
-        el.setAttribute("stroke", `rgba(124,163,220,${opacity.toFixed(3)})`);
+        el.setAttribute("stroke-opacity", Math.max(opacity, 0).toFixed(3));
       }
 
-      // ── Render nodes (depth-sorted, back to front) ──
       const indices: number[] = [];
       for (let i = 0; i < projected.length; i++) indices.push(i);
       indices.sort((a, b) => projected[a].z - projected[b].z);
 
-      const orderChanged = prevOrder.length !== indices.length ||
-        indices.some((v, i) => v !== prevOrder[i]);
+      const orderChanged =
+        sim.prevOrder.length !== indices.length ||
+        indices.some((v, idx) => v !== sim.prevOrder[idx]);
 
       for (const i of indices) {
         const p = projected[i];
         const depthT = (p.z + 1) / 2;
-        const fadeIn = Math.min((now - birthTime[i]) * 1.5, 1);
-        const breathe = Math.sin(elapsed * 0.8 + i * 1.618) * 0.08;
-        const pulse = Math.pow(energy[i], 1.5) * 1.5;
-        const r = (NODE_R_MIN + (NODE_R_MAX - NODE_R_MIN) * depthT) * (1 + breathe + pulse) * fadeIn;
-        const opacity = (0.15 + 0.55 * depthT + energy[i] * 0.3) * fadeIn;
+        const fadeIn = Math.min((now - sim.birthTime[i]) * 1.5, 1);
+        const breathe = Math.sin(now * 0.8 + i * 1.618) * 0.08;
+        const pulse = Math.pow(sim.energy[i], 1.5) * 1.5;
+        const r =
+          (NODE_R_MIN + (NODE_R_MAX - NODE_R_MIN) * depthT) * (1 + breathe + pulse) * fadeIn;
+        const opacity =
+          (activeTheme.nodeMin + activeTheme.nodeRange * depthT + sim.energy[i] * 0.3) * fadeIn;
 
-        const el = nodeEls[i];
+        const el = sim.nodeEls[i];
         el.setAttribute("cx", p.x.toFixed(1));
         el.setAttribute("cy", p.y.toFixed(1));
         el.setAttribute("r", Math.max(r, 0).toFixed(2));
-        el.setAttribute("fill", `rgba(124,163,220,${Math.min(opacity, 0.9).toFixed(3)})`);
+        el.setAttribute("fill-opacity", Math.min(Math.max(opacity, 0), activeTheme.nodeMax).toFixed(3));
         el.setAttribute("opacity", "1");
-        if (orderChanged) svg!.appendChild(el);
+        if (orderChanged) nodesGroup.appendChild(el);
       }
 
       for (let i = projected.length; i < MAX_NODES; i++) {
-        nodeEls[i].setAttribute("opacity", "0");
+        sim.nodeEls[i].setAttribute("opacity", "0");
       }
 
-      if (orderChanged) prevOrder = indices.slice();
+      if (orderChanged) sim.prevOrder = indices.slice();
 
-      // ── Render signals ──
-      for (let i = signals.length - 1; i >= 0; i--) {
-        const sig = signals[i];
+      for (let i = sim.signals.length - 1; i >= 0; i--) {
+        const sig = sim.signals[i];
         const t = (now - sig.startTime) / SIGNAL_DURATION;
         if (t >= 1 || sig.fromIdx >= projected.length || sig.toIdx >= projected.length) {
-          // Inject energy at the moment of arrival — not before
-          if (t >= 1 && sig.toIdx < visibleCount) {
-            energy[sig.toIdx] = Math.min(energy[sig.toIdx] + 0.8, 1);
+          // Inject arrival energy when the signal reaches its target node.
+          if (advance && t >= 1 && sig.toIdx < sim.visibleCount) {
+            sim.energy[sig.toIdx] = Math.min(sim.energy[sig.toIdx] + 0.8, 1);
           }
-          signalEls[i].setAttribute("opacity", "0");
-          signalPool.push(signalEls[i]);
-          const last = signals.length - 1;
-          if (i < last) { signals[i] = signals[last]; signalEls[i] = signalEls[last]; }
-          signals.pop(); signalEls.pop();
+          sim.signalEls[i].setAttribute("opacity", "0");
+          sim.signalPool.push(sim.signalEls[i]);
+          const last = sim.signals.length - 1;
+          if (i < last) {
+            sim.signals[i] = sim.signals[last];
+            sim.signalEls[i] = sim.signalEls[last];
+          }
+          sim.signals.pop();
+          sim.signalEls.pop();
           continue;
         }
         const ease = 1 - Math.pow(1 - t, 3);
-        const from = projected[sig.fromIdx], to = projected[sig.toIdx];
+        const from = projected[sig.fromIdx];
+        const to = projected[sig.toIdx];
         const x = from.x + (to.x - from.x) * ease;
         const y = from.y + (to.y - from.y) * ease;
-        const opacity = Math.min(t * 5, 1) * Math.min((1 - t) * 4, 1) * 0.8;
-        signalEls[i].setAttribute("cx", x.toFixed(1));
-        signalEls[i].setAttribute("cy", y.toFixed(1));
-        signalEls[i].setAttribute("opacity", opacity.toFixed(3));
+        const opacity =
+          Math.min(t * 5, 1) * Math.min((1 - t) * 4, 1) * activeTheme.signalPeakOpacity;
+        sim.signalEls[i].setAttribute("cx", x.toFixed(1));
+        sim.signalEls[i].setAttribute("cy", y.toFixed(1));
+        sim.signalEls[i].setAttribute("opacity", Math.max(opacity, 0).toFixed(3));
       }
-
-      if (!reduceMotion) raf = requestAnimationFrame(loop);
-    }
-    raf = requestAnimationFrame(loop);
-
-    return () => {
-      cancelAnimationFrame(raf);
-      edgeEls.forEach(el => el.remove());
-      nodeEls.forEach(el => el.remove());
-      signalEls.forEach(el => el.remove());
-      signalPool.forEach(el => el.remove());
     };
-  }, [reduceMotion]);
+
+    renderFrame(0, false);
+
+    if (!shouldAnimate) return;
+
+    let rafId = 0;
+    let lastTime = performance.now() / 1000;
+
+    const tick = (nowMs: number) => {
+      const wallNow = nowMs / 1000;
+      const dt = Math.min(Math.max(wallNow - lastTime, 0), 0.05);
+      lastTime = wallNow;
+      renderFrame(dt, true);
+      rafId = requestAnimationFrame(tick);
+    };
+
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
+  }, [shouldAnimate, reduceMotion, themeTick]);
 
   return (
-    <svg
-      ref={svgRef}
-      viewBox={`0 0 ${VB} ${VB}`}
-      style={{ width: "100%", height: "100%", minHeight: 400, overflow: "visible" }}
-      xmlns="http://www.w3.org/2000/svg"
-    />
+    <div ref={containerRef} className={styles.root}>
+      <svg
+        viewBox={`0 0 ${VB} ${VB}`}
+        className={styles.svg}
+        role="img"
+        aria-label="Living three-dimensional sphere of autonomous agent nodes growing and broadcasting signals across the lattice."
+        xmlns={SVG_NS}
+      >
+        <g ref={edgesGroupRef} />
+        <g ref={nodesGroupRef} />
+        <g ref={signalsGroupRef} />
+      </svg>
+    </div>
   );
 }

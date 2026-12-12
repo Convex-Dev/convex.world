@@ -1,0 +1,437 @@
+.svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* Consensus hexagonal convergence diagram */
+.consensusRing {
+  fill: none;
+  stroke: var(--viz-ink-muted);
+  stroke-width: 1.35;
+  opacity: 0.34;
+}
+
+.consensusSpoke {
+  stroke: var(--viz-ink-muted);
+  stroke-width: 1.5;
+  opacity: 0.45;
+}
+
+.consensusSpoke[data-locked="true"] {
+  stroke: var(--viz-signal-consensus);
+  opacity: 0.55;
+}
+
+.consensusWave {
+  fill: none;
+  stroke: var(--viz-signal-consensus);
+  stroke-width: 1.5;
+}
+
+.consensusPulse {
+  fill: var(--viz-ink-primary);
+}
+
+.consensusPeer {
+  fill: var(--surface-elevated);
+  stroke: var(--viz-ink-primary);
+  stroke-width: 2;
+}
+
+.consensusPeer[data-locked="true"] {
+  stroke: var(--viz-signal-consensus);
+}
+
+.consensusCore {
+  fill: var(--surface-elevated);
+  stroke: var(--viz-ink-primary);
+  stroke-width: 2.2;
+}
+
+.consensusCoreGroup[data-locked="true"] .consensusCore {
+  fill: var(--viz-signal-consensus);
+  stroke: var(--viz-signal-consensus);
+}
+
+.consensusCoreInner {
+  fill: none;
+  stroke: var(--viz-ink-primary);
+  stroke-width: 1.5;
+  opacity: 0.65;
+}
+
+.consensusCoreGroup[data-locked="true"] .consensusCoreInner {
+  stroke: var(--surface-elevated);
+  opacity: 0.92;
+}
+
+/* Scale hexagonal CRDT fabric */
+.scaleCell {
+  fill: transparent;
+  stroke: var(--viz-ink-muted);
+  stroke-opacity: 0.65;
+  stroke-width: 1.6;
+}
+
+.scaleCellLit {
+  fill: var(--viz-ink-primary);
+  stroke: var(--viz-ink-strong);
+  stroke-opacity: 0.92;
+}
+
+.scaleCellSynced {
+  fill: var(--viz-signal-consensus);
+  stroke: var(--viz-signal-consensus);
+  stroke-opacity: 1;
+}
+
+.scaleFacetLit {
+  fill: none;
+  stroke: var(--surface-elevated);
+  stroke-width: 1.4;
+  opacity: 0.55;
+}
+
+.scaleFacetSynced {
+  fill: none;
+  stroke: var(--surface-elevated);
+  stroke-width: 1.5;
+  opacity: 0.65;
+}
+
+/* Performance semicircular throughput gauge */
+.perfGuide {
+  fill: none;
+  stroke: var(--viz-ink-subtle);
+  stroke-width: 1.2;
+  stroke-dasharray: 3 5;
+}
+
+.perfTrack {
+  fill: none;
+  stroke: var(--viz-ink-subtle);
+  stroke-width: 7;
+  stroke-linecap: round;
+}
+
+.perfFill {
+  fill: none;
+  stroke: var(--viz-ink-primary);
+  stroke-width: 7;
+  stroke-linecap: round;
+}
+
+.perfPeak {
+  fill: none;
+  stroke: var(--viz-signal-consensus);
+  stroke-width: 7;
+  stroke-linecap: round;
+}
+
+.perfTickMinor {
+  stroke: var(--viz-ink-subtle);
+  stroke-width: 1.2;
+}
+
+.perfTickMajor {
+  stroke: var(--viz-ink-axis);
+  stroke-width: 1.8;
+}
+
+.perfTickPeak {
+  stroke: var(--viz-signal-consensus);
+  stroke-width: 1.3;
+  opacity: 0.78;
+}
+
+.perfTickPeakMajor {
+  stroke: var(--viz-signal-consensus);
+  stroke-width: 2;
+}
+
+.perfBaseline {
+  stroke: var(--viz-ink-subtle);
+  stroke-width: 1.2;
+}
+
+.perfNeedle {
+  fill: var(--viz-ink-strong);
+}
+
+.perfHub {
+  fill: var(--surface-elevated);
+  stroke: var(--viz-ink-primary);
+  stroke-width: 2.2;
+}
+
+.perfHubCore {
+  fill: var(--viz-signal-consensus);
+}
+
+.perfValue {
+  font-family: var(--font-mono);
+  font-size: 16.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  fill: var(--viz-ink-strong);
+}
+
+/* Developer transparent live Convex Lisp readout */
+.terminal {
+  width: 100%;
+  min-width: 0;
+  background: transparent;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.terminalBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  line-height: 1.45;
+  min-width: 0;
+}
+
+.terminalExchange {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.terminalLine {
+  display: flex;
+  align-items: baseline;
+  min-height: 1.45em;
+  min-width: 0;
+}
+
+.terminalPrompt,
+.terminalPromptResult {
+  flex-shrink: 0;
+  margin-inline-end: 0.25rem;
+  color: var(--color-text-tertiary);
+  user-select: none;
+}
+
+.terminalCode {
+  color: var(--color-text-primary);
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  min-width: 0;
+}
+
+.tokPunct {
+  color: var(--color-text-tertiary);
+}
+
+.tokFn {
+  color: var(--viz-ink-primary);
+  font-weight: 600;
+}
+
+.tokAddr {
+  color: var(--viz-ink-strong);
+}
+
+.tokNum {
+  color: var(--viz-signal-juice);
+  font-variant-numeric: tabular-nums;
+}
+
+.tokSym {
+  color: var(--color-text-primary);
+}
+
+.terminalResult {
+  color: var(--viz-signal-consensus);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.terminalCursor {
+  display: inline-block;
+  width: 2px;
+  height: 1.05em;
+  background-color: var(--viz-ink-primary);
+  margin-inline-start: 2px;
+  vertical-align: -0.15em;
+}
+
+.terminalCursorDim {
+  background-color: var(--viz-ink-subtle);
+}
+
+/* Agentic hexagonal coordination mesh */
+.agentEdge {
+  stroke: var(--viz-ink-muted);
+  stroke-opacity: 0.48;
+  stroke-width: 1.6;
+}
+
+.agentRouteGuide {
+  fill: none;
+  stroke: var(--viz-signal-consensus);
+  stroke-width: 1.8;
+  stroke-opacity: 0.32;
+  stroke-linejoin: round;
+}
+
+.agentRouteGuideStatic {
+  fill: none;
+  stroke: var(--viz-ink-primary);
+  stroke-width: 2;
+  stroke-opacity: 0.78;
+  stroke-linejoin: round;
+}
+
+.agentRoutePulse {
+  fill: none;
+  stroke: var(--viz-signal-consensus);
+  stroke-width: 2.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.agentHub {
+  fill: var(--surface-elevated);
+  stroke: var(--viz-ink-strong);
+  stroke-width: 2.2;
+}
+
+.agentHubFacet {
+  fill: none;
+  stroke: var(--viz-ink-primary);
+  stroke-width: 1.35;
+  opacity: 0.72;
+}
+
+.agentHubCore {
+  fill: var(--viz-signal-consensus);
+}
+
+.agentNode {
+  fill: var(--surface-elevated);
+  stroke: var(--viz-ink-primary);
+  stroke-width: 1.8;
+}
+
+.agentNodeActive {
+  stroke: var(--viz-signal-consensus);
+  stroke-width: 2.2;
+}
+
+.agentNodeCore {
+  fill: var(--viz-ink-primary);
+}
+
+.agentNodeCoreActive {
+  fill: var(--viz-signal-consensus);
+}
+
+/* Mission 3D Fibonacci geodesic node-sphere globe */
+.missionOrbit {
+  fill: none;
+  stroke: var(--viz-ink-subtle);
+  stroke-width: 1.05;
+  stroke-dasharray: 3 5;
+}
+
+.missionHorizon {
+  fill: none;
+  stroke: var(--viz-ink-axis);
+  stroke-width: 1.35;
+}
+
+.missionParallel {
+  fill: none;
+  stroke: var(--viz-ink-subtle);
+  stroke-width: 1.05;
+  stroke-dasharray: 2 4;
+}
+
+.missionEdge {
+  stroke: var(--viz-ink-primary);
+  stroke-width: 1.05;
+  stroke-linecap: round;
+}
+
+.missionArcConsensus {
+  fill: none;
+  stroke: var(--viz-signal-consensus);
+  stroke-width: 2.1;
+  stroke-linecap: round;
+}
+
+.missionArcPrimary {
+  fill: none;
+  stroke: var(--viz-ink-strong);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+
+.missionNode {
+  fill: var(--viz-ink-strong);
+}
+
+.missionNodeRelay {
+  fill: var(--viz-signal-consensus);
+}
+
+@media (forced-colors: active) {
+  .svg {
+    forced-color-adjust: none;
+  }
+
+  .consensusRing,
+  .consensusSpoke,
+  .scaleCell,
+  .perfGuide,
+  .perfTrack,
+  .perfTickMinor,
+  .perfTickMajor,
+  .perfBaseline,
+  .agentEdge,
+  .missionOrbit,
+  .missionHorizon,
+  .missionParallel,
+  .missionEdge {
+    stroke: CanvasText;
+  }
+
+  .consensusPulse,
+  .consensusCoreGroup[data-locked="true"] .consensusCore,
+  .scaleCellLit,
+  .scaleCellSynced,
+  .perfNeedle,
+  .perfHubCore,
+  .agentHubCore,
+  .agentNodeCoreActive,
+  .missionNode,
+  .missionNodeRelay {
+    fill: Highlight;
+  }
+
+  .consensusWave,
+  .consensusPeer[data-locked="true"],
+  .consensusSpoke[data-locked="true"],
+  .consensusCoreGroup[data-locked="true"] .consensusCore,
+  .perfFill,
+  .perfPeak,
+  .perfTickPeak,
+  .perfTickPeakMajor,
+  .agentRoutePulse,
+  .agentNodeActive,
+  .missionArcConsensus {
+    stroke: Highlight;
+  }
+
+  .perfValue {
+    fill: CanvasText;
+  }
+}

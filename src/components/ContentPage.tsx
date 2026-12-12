@@ -1,6 +1,7 @@
 import { ReactNode } from "react";
 import Navigation from "@/components/Navigation";
 import Footer from "@/components/Footer";
+import LatticeBackground from "@/components/LatticeBackground";
 import { MAIN_CONTENT_ID } from "@/components/SkipLink";
 
 interface ContentPageProps {
@@ -9,14 +10,17 @@ interface ContentPageProps {
   noLatticeBg?: boolean;
 }
 
-export default function ContentPage({ children, mainClassName, noLatticeBg }: ContentPageProps) {
+export default function ContentPage({
+  children,
+  mainClassName,
+  noLatticeBg = false,
+}: ContentPageProps) {
   return (
     <>
+      {!noLatticeBg && <LatticeBackground />}
       <Navigation />
-      <main id={MAIN_CONTENT_ID} className={`page-content${mainClassName ? ` ${mainClassName}` : ''}`}>
-        {!noLatticeBg && <div className="lattice-bg" aria-hidden="true" />}
+      <main id={MAIN_CONTENT_ID} className={`page-content${mainClassName ? ` ${mainClassName}` : ""}`}>
         {children}
-        <div className="geo-line" aria-hidden="true" />
       </main>
       <Footer />
     </>

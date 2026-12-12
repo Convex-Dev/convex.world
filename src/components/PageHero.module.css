@@ -1,0 +1,28 @@
+.hero {
+  padding-block: clamp(2rem, 3vw, 3rem) clamp(1.25rem, 2vw, 2rem);
+}
+
+.centered {
+  text-align: center;
+  max-width: var(--container-narrow);
+  margin-inline: auto;
+}
+
+.label {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  line-height: var(--leading-snug);
+  color: var(--accent-text);
+  margin-block-end: var(--space-3);
+}
+
+.title {
+  font-family: var(--font-display);
+  font-size: var(--text-hero);
+  font-weight: 600;
+  line-height: var(--leading-display);
+  letter-spacing: var(--tracking-display);
+  margin-block-end: var(--space-4);
+}

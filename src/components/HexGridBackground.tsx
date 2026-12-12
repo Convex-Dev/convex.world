@@ -1,263 +1,355 @@
 'use client';
 
-import { useMemo, useState, useRef, useEffect } from 'react';
-import { SQRT3, hexPath, axialToPixel as axialToPixelBase, hexBounds, SUPERPOWER_HEXES } from '@/lib/hex';
+import { useEffect, useMemo, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { axialToPixel, hexBounds, hexPath, SUPERPOWER_HEXES } from '@/lib/hex';
 import { isRevisit } from '@/lib/session';
 import { usePrefersReducedMotion } from '@/lib/reduced-motion';
+import styles from './HexGridBackground.module.css';
 
-const BASE_SIZE = 300;
-const GAP = 0.04;
-const HEX_SCALE = 0.95;
-const FULL_SIZE = 1900;
+const UNIT = 100;
+const GAP = 0.05;
+const HEX_SCALE = 0.94;
+const CHANNEL_STEP = UNIT * (1 + GAP);
+const HEX_PATH = hexPath(UNIT * HEX_SCALE);
+const INNER_FACET_PATH = hexPath(UNIT * (HEX_SCALE - 0.08));
+const FOCUS_PATH = hexPath(UNIT * (HEX_SCALE - 0.09));
 
-/** Scale hex size proportionally to viewport width. Full size at FULL_SIZE px, capped at BASE_SIZE. */
-function computeSize() {
-  return Math.round(Math.min(BASE_SIZE, BASE_SIZE * Math.min(FULL_SIZE, window.innerWidth) / FULL_SIZE));
+function axialDistance(q1: number, r1: number, q2: number, r2: number): number {
+  const dq = q1 - q2;
+  const dr = r1 - r2;
+  return (Math.abs(dq) + Math.abs(dr) + Math.abs(dq + dr)) / 2;
 }
 
-// Split multi-word titles into balanced lines for SVG <tspan> rendering.
-// Native SVG <text> has no word-wrap, so we split manually at the midpoint.
-function titleLines(title: string): string[] {
-  const words = title.split(' ');
-  if (words.length <= 1) return [title];
-  const mid = Math.ceil(words.length / 2);
-  return [words.slice(0, mid).join(' '), words.slice(mid).join(' ')];
+function wrapBalancedLines(text: string): string[] {
+  const words = text.split(' ');
+  if (words.length <= 1) return [text];
+
+  let bestSplit = 1;
+  let bestScore = Infinity;
+  for (let i = 1; i < words.length; i++) {
+    const leftLen = words.slice(0, i).join(' ').length;
+    const rightLen = words.slice(i).join(' ').length;
+    const score = Math.max(leftLen, rightLen);
+    if (score < bestScore) {
+      bestScore = score;
+      bestSplit = i;
+    }
+  }
+
+  return [words.slice(0, bestSplit).join(' '), words.slice(bestSplit).join(' ')];
 }
 
-interface GridCell {
+function hexVertex(cx: number, cy: number, vertexIndex: number, radius: number): { x: number; y: number } {
+  const angle = (Math.PI / 180) * (60 * vertexIndex - 90);
+  return {
+    x: cx + radius * Math.cos(angle),
+    y: cy + radius * Math.sin(angle),
+  };
+}
+
+interface SuperpowerNode {
+  key: string;
   q: number;
   r: number;
   x: number;
   y: number;
-  superpower: (typeof SUPERPOWER_HEXES)[string] | null;
+  titleLines: string[];
+  descLines: string[];
+  title: string;
+  desc: string;
+  href: string;
+  order: number;
 }
 
-function pixelToAxial(px: number, py: number, s: number): { q: number; r: number } {
-  const gapFactor = 1 + GAP;
-  const r = py / (1.5 * s * gapFactor);
-  const q = (px / (SQRT3 * s * gapFactor)) - r / 2;
-  return { q: Math.round(q), r: Math.round(r) };
+interface ContextCell {
+  key: string;
+  x: number;
+  y: number;
+  ring: 1 | 2 | 3 | 4;
 }
 
-// Animation duration: 9 superpowers * 0.15s delay + 0.5s animation + buffer
-const ANIMATION_COMPLETE_DELAY = 3000;
+interface JunctionCrosshair {
+  id: string;
+  d: string;
+}
 
-export default function HexGridBackground() {
-  const [size, setSize] = useState(BASE_SIZE);
-  const [hoveredKey, setHoveredKey] = useState<string | null>(null);
-  const [isInSuperpowerArea, setIsInSuperpowerArea] = useState(false);
-  // Start false (SSR-safe) — updated client-side in useEffect to avoid hydration mismatch
-  const [skipAnimations, setSkipAnimations] = useState(false);
-  const [isAnimationComplete, setIsAnimationComplete] = useState(false);
-  // With reduced motion, the grid appears at once and hover works straight away
-  const reduceMotion = usePrefersReducedMotion();
-  const noIntro = skipAnimations || reduceMotion;
-  const hoverReady = isAnimationComplete || reduceMotion;
-  const [animationKey, setAnimationKey] = useState(0);
-  const leaveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+interface LatticeGeometry {
+  viewBox: string;
+  minX: number;
+  minY: number;
+  width: number;
+  height: number;
+  superpowers: SuperpowerNode[];
+  contextCells: ContextCell[];
+  crosshairs: JunctionCrosshair[];
+}
 
-  // Set initial size on mount, check revisit status, and recompute on resize
-  useEffect(() => {
-    setSize(computeSize());
-    // Defer isRevisit check to client-side only — sessionStorage isn't
-    // available during SSR, so reading it at module scope causes a
-    // hydration mismatch (server: false → delays, client: true → no delays).
-    if (isRevisit) {
-      setSkipAnimations(true);
-      setIsAnimationComplete(true);
-    }
-    let timeout: NodeJS.Timeout;
-    const onResize = () => {
-      clearTimeout(timeout);
-      timeout = setTimeout(() => setSize(computeSize()), 150);
+function buildLatticeGeometry(): LatticeGeometry {
+  const spCoords = Object.entries(SUPERPOWER_HEXES).map(([key, def]) => {
+    const [q, r] = key.split(',').map(Number);
+    const { x, y } = axialToPixel(q, r, UNIT, GAP);
+    return {
+      key,
+      q,
+      r,
+      x,
+      y,
+      title: def.title,
+      desc: def.desc,
+      href: def.href,
+      order: def.order,
+      titleLines: wrapBalancedLines(def.title),
+      descLines: wrapBalancedLines(def.desc),
     };
-    window.addEventListener('resize', onResize);
-    return () => { window.removeEventListener('resize', onResize); clearTimeout(timeout); };
-  }, []);
+  });
 
-  // Detect theme changes and replay animation
-  useEffect(() => {
-    const handleThemeChange = () => {
-      setAnimationKey(prev => prev + 1);
-      setIsAnimationComplete(false);
-      setHoveredKey(null);
-      setIsInSuperpowerArea(false);
-    };
+  const spByKey = new Map(spCoords.map((sp) => [sp.key, sp]));
 
-    // Watch for class changes on document element (theme toggle)
-    const observer = new MutationObserver((mutations) => {
-      mutations.forEach((mutation) => {
-        if (mutation.attributeName === 'class') {
-          handleThemeChange();
-        }
-      });
-    });
+  // Four stepped-opacity context rings extending laterally across ultrawide viewports
+  // while keeping vertical span strictly inside the hero bounds
+  const contextCells: ContextCell[] = [];
+  for (let q = -11; q <= 12; q++) {
+    for (let r = -3; r <= 3; r++) {
+      const key = `${q},${r}`;
+      if (spByKey.has(key)) continue;
 
-    observer.observe(document.documentElement, { attributes: true });
-    return () => observer.disconnect();
-  }, []);
-  
-  // Disable hover until animation completes
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setIsAnimationComplete(true);
-    }, ANIMATION_COMPLETE_DELAY);
-    return () => clearTimeout(timer);
-  }, [animationKey]);
-  
-  const handleSuperpowerEnter = (key: string) => {
-    if (!hoverReady) return;
-    if (leaveTimeoutRef.current) {
-      clearTimeout(leaveTimeoutRef.current);
-      leaveTimeoutRef.current = null;
-    }
-    setHoveredKey(key);
-    setIsInSuperpowerArea(true);
-  };
-  
-  const handleSuperpowerLeave = () => {
-    if (!hoverReady) return;
-    leaveTimeoutRef.current = setTimeout(() => {
-      setHoveredKey(null);
-      setIsInSuperpowerArea(false);
-    }, 100);
-  };
-  
-  const hexPathD = useMemo(() => hexPath(size * HEX_SCALE), [size]);
+      let minDist = Infinity;
+      for (const sp of spCoords) {
+        const d = axialDistance(q, r, sp.q, sp.r);
+        if (d < minDist) minDist = d;
+      }
 
-  const gridCells = useMemo(() => {
-    const cells: GridCell[] = [];
-    const gapFactor = 1 + GAP;
-    const hexWidth = SQRT3 * size * gapFactor;
-    const hexHeight = 1.5 * size * gapFactor;
-
-    const viewWidth = 5000;
-    const viewHeight = 8000;
-    const halfW = viewWidth / 2;
-    const startY = -size * 3;
-    const endY = viewHeight;
-
-    const seen = new Set<string>();
-
-    for (let py = startY; py <= endY; py += hexHeight) {
-      for (let px = -halfW - size; px <= halfW + size; px += hexWidth / 2) {
-        const { q, r } = pixelToAxial(px, py, size);
-        const key = `${q},${r}`;
-
-        if (!seen.has(key)) {
-          seen.add(key);
-          const { x, y } = axialToPixelBase(q, r, size, GAP);
-          const superpower = SUPERPOWER_HEXES[key] || null;
-          cells.push({ q, r, x, y, superpower });
-        }
+      if (minDist === 1 || minDist === 2) {
+        const { x, y } = axialToPixel(q, r, UNIT, GAP);
+        contextCells.push({ key, x, y, ring: minDist });
+      } else if (minDist >= 3 && minDist <= 5 && r >= -2 && r <= 2) {
+        const { x, y } = axialToPixel(q, r, UNIT, GAP);
+        contextCells.push({ key, x, y, ring: 3 });
+      } else if (minDist >= 6 && minDist <= 9 && r >= -2 && r <= 2) {
+        const { x, y } = axialToPixel(q, r, UNIT, GAP);
+        contextCells.push({ key, x, y, ring: 4 });
       }
     }
+  }
 
-    return cells;
-  }, [size]);
+  const seenJunctions = new Set<string>();
+  const crosshairs: JunctionCrosshair[] = [];
+  const tickLen = 4.5;
+  for (const sp of spCoords) {
+    for (let i = 0; i < 6; i++) {
+      const pt = hexVertex(sp.x, sp.y, i, CHANNEL_STEP);
+      const jKey = `${Math.round(pt.x / 4)},${Math.round(pt.y / 4)}`;
+      if (seenJunctions.has(jKey)) continue;
+      seenJunctions.add(jKey);
 
-  const bounds = useMemo(() => {
-    if (gridCells.length === 0) return { minX: 0, maxX: 0, minY: 0, maxY: 0 };
-    return hexBounds(gridCells, size);
-  }, [gridCells, size]);
+      const baseDeg = i % 2 === 0 ? 90 : 30;
+      const arms = [baseDeg, baseDeg + 120, baseDeg + 240]
+        .map((deg) => {
+          const rad = (Math.PI / 180) * deg;
+          const x2 = pt.x + tickLen * Math.cos(rad);
+          const y2 = pt.y + tickLen * Math.sin(rad);
+          return `M ${pt.x.toFixed(1)} ${pt.y.toFixed(1)} L ${x2.toFixed(1)} ${y2.toFixed(1)}`;
+        })
+        .join(' ');
+      crosshairs.push({ id: jKey, d: arms });
+    }
+  }
 
-  const svgWidth = bounds.maxX - bounds.minX;
-  const svgHeight = bounds.maxY - bounds.minY;
-  const offsetX = -bounds.minX;
-  const offsetY = -bounds.minY;
+  const spBounds = hexBounds(spCoords, UNIT);
+  const padX = UNIT * 0.9;
+  const padY = UNIT * 0.7;
+  const minX = spBounds.minX - padX;
+  const minY = spBounds.minY - padY;
+  const width = spBounds.maxX - spBounds.minX + padX * 2;
+  const height = spBounds.maxY - spBounds.minY + padY * 2;
+
+  return {
+    viewBox: `${minX.toFixed(1)} ${minY.toFixed(1)} ${width.toFixed(1)} ${height.toFixed(1)}`,
+    minX,
+    minY,
+    width,
+    height,
+    superpowers: spCoords,
+    contextCells,
+    crosshairs,
+  };
+}
+
+export default function HexGridBackground() {
+  const router = useRouter();
+  const reduceMotion = usePrefersReducedMotion();
+  const [hoveredKey, setHoveredKey] = useState<string | null>(null);
+  const [focusedKey, setFocusedKey] = useState<string | null>(null);
+  const [skipIntro, setSkipIntro] = useState(false);
+
+  const geometry = useMemo(() => buildLatticeGeometry(), []);
+
+  useEffect(() => {
+    if (isRevisit) setSkipIntro(true);
+  }, []);
+
+  const activeKey = focusedKey ?? hoveredKey;
+  const playIntro = !skipIntro && !reduceMotion;
+
+  const handleNavigate = (event: React.MouseEvent<HTMLAnchorElement>, href: string, isExternal: boolean) => {
+    if (
+      isExternal ||
+      event.defaultPrevented ||
+      event.button !== 0 ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey
+    ) {
+      return;
+    }
+    event.preventDefault();
+    router.push(href);
+  };
 
   return (
-    <div className="hex-grid-bg" aria-hidden="true">
-      <svg 
-        key={animationKey}
-        viewBox={`0 0 ${svgWidth} ${svgHeight}`}
-        className="hex-grid-svg"
+    <nav className={styles.wrapper} aria-label="Convex superpowers">
+      <svg
+        viewBox={geometry.viewBox}
+        className={styles.svg}
+        preserveAspectRatio="xMidYMid meet"
       >
         <defs>
-          <linearGradient id="hexFeaturedGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="var(--accent-primary)" stopOpacity="0.15" />
-            <stop offset="100%" stopColor="var(--accent-highlight)" stopOpacity="0.08" />
+          <linearGradient
+            id="hexBgEdgeFade"
+            gradientUnits="userSpaceOnUse"
+            x1="0"
+            y1={geometry.minY - 80}
+            x2="0"
+            y2={geometry.minY + geometry.height + 10}
+          >
+            <stop offset="0%" stopColor="#000000" />
+            <stop offset="16%" stopColor="#ffffff" />
+            <stop offset="72%" stopColor="#ffffff" />
+            <stop offset="96%" stopColor="#000000" />
+            <stop offset="100%" stopColor="#000000" />
           </linearGradient>
-          <filter id="hexGlow" x="-50%" y="-50%" width="200%" height="200%">
-            <feGaussianBlur stdDeviation="2" result="blur" />
-            <feMerge>
-              <feMergeNode in="blur" />
-              <feMergeNode in="SourceGraphic" />
-            </feMerge>
-          </filter>
+          <mask
+            id="hexBgFadeMask"
+            maskUnits="userSpaceOnUse"
+            x={geometry.minX - 3000}
+            y={geometry.minY - 260}
+            width={geometry.width + 6000}
+            height={geometry.height + 420}
+          >
+            <rect
+              x={geometry.minX - 3000}
+              y={geometry.minY - 260}
+              width={geometry.width + 6000}
+              height={geometry.height + 420}
+              fill="url(#hexBgEdgeFade)"
+            />
+          </mask>
         </defs>
-        <g transform={`translate(${offsetX}, ${offsetY})`}>
-          {(() => {
-            const dataLatticePos = axialToPixelBase(1, 0, size, GAP);
-            return gridCells.map((cell) => {
-              const dx = cell.x - dataLatticePos.x;
-              const dy = cell.y - dataLatticePos.y;
-              const distance = Math.sqrt(dx * dx + dy * dy);
-              const delay = Math.min(distance / 2000, 0.8);
-              const key = `${cell.q},${cell.r}`;
-              const isHovered = hoveredKey === key;
-              const isSuperpower = cell.superpower !== null;
-              
-              if (isSuperpower && cell.superpower) {
-                const isExternal = cell.superpower.href.startsWith('http');
-                const isDimmed = hoveredKey !== null && !isHovered;
-                const superpowerDelay = noIntro ? 0 : cell.superpower.order * 0.15;
-                return (
-                  <g
-                    key={`${cell.q}-${cell.r}`}
-                    transform={`translate(${cell.x}, ${cell.y})`}
-                    className={`hex-superpower ${isHovered ? 'hex-superpower-hovered' : ''} ${isDimmed ? 'hex-superpower-dimmed' : ''}`}
-                    onMouseEnter={() => handleSuperpowerEnter(key)}
-                    onMouseLeave={handleSuperpowerLeave}
-                    style={{ cursor: 'pointer' }}
-                    data-superpower-key={key}
+
+        <g className={playIntro ? styles.introGroup : undefined}>
+          <g className={styles.bgLayer} aria-hidden="true">
+            <g mask="url(#hexBgFadeMask)">
+              {geometry.contextCells.map((cell) => (
+                <path
+                  key={cell.key}
+                  d={HEX_PATH}
+                  transform={`translate(${cell.x.toFixed(1)}, ${cell.y.toFixed(1)})`}
+                  className={
+                    cell.ring === 1
+                      ? styles.bgHexInner
+                      : cell.ring === 2
+                        ? styles.bgHexOuter
+                        : cell.ring === 3
+                          ? styles.bgHexFar
+                          : styles.bgHexHorizon
+                  }
+                />
+              ))}
+            </g>
+
+            {geometry.crosshairs.map((tick) => (
+              <path key={tick.id} d={tick.d} className={styles.crosshair} />
+            ))}
+          </g>
+
+          <g>
+            {geometry.superpowers.map((tile) => {
+              const isActive = activeKey === tile.key;
+              const isExternal = tile.href.startsWith('http');
+
+              return (
+                <g
+                  key={tile.key}
+                  transform={`translate(${tile.x.toFixed(1)}, ${tile.y.toFixed(1)})`}
+                  className={isActive ? styles.tileActive : undefined}
+                >
+                  <a
+                    href={tile.href}
+                    target={isExternal ? '_blank' : undefined}
+                    rel={isExternal ? 'noopener noreferrer' : undefined}
+                    aria-label={`${tile.title}: ${tile.desc}`}
+                    className={styles.tileLink}
+                    onClick={(e) => handleNavigate(e, tile.href, isExternal)}
+                    onPointerEnter={(e) => {
+                      if (e.pointerType === 'mouse') setHoveredKey(tile.key);
+                    }}
+                    onPointerLeave={(e) => {
+                      if (e.pointerType === 'mouse') {
+                        setHoveredKey((prev) => (prev === tile.key ? null : prev));
+                      }
+                    }}
+                    onFocus={() => setFocusedKey(tile.key)}
+                    onBlur={() => setFocusedKey((prev) => (prev === tile.key ? null : prev))}
                   >
-                    <a href={cell.superpower.href} target={isExternal ? '_blank' : undefined}>
-                      <path
-                        d={hexPathD}
-                        className={`hex-superpower-path ${isHovered ? 'hex-superpower-path-hovered' : ''}`}
-                        style={{ animationDelay: `${superpowerDelay}s` }}
-                      />
-                      {/* Native SVG <text> instead of <foreignObject> — iOS Safari
-                         has long-standing rendering bugs with foreignObject that
-                         cause labels to be invisible on real devices. */}
-                      <g className="hex-superpower-title-group"
-                        style={{ animationDelay: `${superpowerDelay + 0.1}s` }}
-                      >
-                        <text className="hex-superpower-title" textAnchor="middle" dominantBaseline="middle">
-                          {(() => {
-                            const lines = titleLines(cell.superpower.title);
-                            if (lines.length === 1) return lines[0];
-                            return lines.map((line, i) => (
-                              <tspan key={i} x={0} dy={i === 0 ? '-0.6em' : '1.2em'}>
+                    <g className={styles.tileInteractive}>
+                      <path d={HEX_PATH} className={styles.tilePolygon} />
+                      <path d={INNER_FACET_PATH} className={styles.tileInnerFacet} />
+                      <path d={FOCUS_PATH} className={styles.focusRing} />
+
+                      <g className={styles.titleGroup}>
+                        <text className={styles.title} textAnchor="middle" dominantBaseline="middle">
+                          {tile.titleLines.length === 1 ? (
+                            tile.titleLines[0]
+                          ) : (
+                            tile.titleLines.map((line, i) => (
+                              <tspan key={line} x={0} dy={i === 0 ? '-0.55em' : '1.18em'}>
                                 {line}
+                                {i < tile.titleLines.length - 1 ? ' ' : ''}
                               </tspan>
-                            ));
-                          })()}
+                            ))
+                          )}
                         </text>
                       </g>
-                    </a>
-                  </g>
-                );
-              }
-              
-              // Grid animates after all 9 superpowers complete (9 * 0.15s = 1.35s + 0.5s animation buffer)
-              const gridDelay = noIntro ? 0 : 1.85 + delay;
-              const isBright = isInSuperpowerArea;
-              
-              return (
-                <path
-                  key={`${cell.q}-${cell.r}`}
-                  d={hexPathD}
-                  transform={`translate(${cell.x}, ${cell.y})`}
-                  className={`hex-grid-cell ${isBright ? 'hex-grid-cell-bright' : ''}`}
-                  style={{ animationDelay: `${gridDelay}s` }}
-                />
+
+                      <g className={styles.descGroup} aria-hidden="true">
+                        <text
+                          className={styles.desc}
+                          textAnchor="middle"
+                          dominantBaseline="middle"
+                          y={26}
+                        >
+                          {tile.descLines.length === 1 ? (
+                            tile.descLines[0]
+                          ) : (
+                            tile.descLines.map((line, i) => (
+                              <tspan key={line} x={0} dy={i === 0 ? '-0.52em' : '1.22em'}>
+                                {line}
+                                {i < tile.descLines.length - 1 ? ' ' : ''}
+                              </tspan>
+                            ))
+                          )}
+                        </text>
+                      </g>
+                    </g>
+                  </a>
+                </g>
               );
-            });
-          })()}
+            })}
+          </g>
         </g>
       </svg>
-    </div>
+    </nav>
   );
 }

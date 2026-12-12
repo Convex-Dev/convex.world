@@ -1,7 +1,20 @@
 'use client';
 
 import { useState, useRef, useEffect, useCallback } from 'react';
-import { Key, MoreVertical, Copy, RefreshCw, UserPlus, Info, Check } from 'lucide-react';
+import {
+  Key,
+  MoreVertical,
+  Copy,
+  RefreshCw,
+  UserPlus,
+  Info,
+  Check,
+  Wifi,
+  WifiOff,
+  AlertCircle,
+  Zap,
+  Trash2,
+} from 'lucide-react';
 import CVMBalance from '@/components/CVMBalance';
 import ImportKeyDialog from '@/components/ImportKeyDialog';
 import NetworkSelector from '@/components/NetworkSelector';
@@ -10,6 +23,7 @@ import { useConvex } from '@/contexts/ConvexContext';
 import { useWalletOptional } from '@/contexts/WalletContext';
 import { KeyPair } from '@convex-world/convex-ts';
 import { type AccountInfo, type ConvexResponse } from '@/lib/convex-api';
+import styles from './ReplSandbox.module.css';
 
 interface ReplLine {
   id: number;
@@ -45,7 +59,11 @@ const QUERY_EXAMPLES: { heading: string; code: string; description: string }[] =
 
 const TRANSACT_EXAMPLES: { heading: string; code: string; description: string }[] = [
   { heading: 'Send CVM', code: '(transfer #12 1000000)', description: 'send 0.001 CVM to recipient' },
-  { heading: 'Create account', code: '(create-account 0x1d82380b9fd19ff699c96f286b1fa3badd86ba705a1b1e15cd654a678bfd2007)', description: 'create a new account with the given public key' },
+  {
+    heading: 'Create account',
+    code: '(create-account 0x1d82380b9fd19ff699c96f286b1fa3badd86ba705a1b1e15cd654a678bfd2007)',
+    description: 'create a new account with the given public key',
+  },
 ];
 
 export default function ReplSandbox() {
@@ -65,9 +83,12 @@ export default function ReplSandbox() {
   const [isCreating, setIsCreating] = useState(false);
   const [openResultId, setOpenResultId] = useState<number | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [statusAnnouncement, setStatusAnnouncement] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
   const outputRef = useRef<HTMLDivElement>(null);
   const accountInfoPopoverRef = useRef<HTMLDivElement>(null);
+  const accountInfoBtnRef = useRef<HTMLButtonElement>(null);
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const { convex, setAddress, setKeyPair, address, keyPair, peerUrl } = useConvex();
   const wallet = useWalletOptional();
 
@@ -76,7 +97,13 @@ export default function ReplSandbox() {
     accountDetails?.publicKey &&
     wallet?.publicKeys.some((pk) => norm(pk) === norm(accountDetails.publicKey!));
 
-  // Fetch account details when address or network (peerUrl) changes (debounced)
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    };
+  }, []);
+
+  // Debounce account lookups while the address or network changes.
   useEffect(() => {
     const addr = address ?? '';
     if (!addr) {
@@ -106,7 +133,7 @@ export default function ReplSandbox() {
     setHistory((prev) => [...prev, { ...line, id: prev.length }]);
   }, []);
 
-  // Click outside to close account info popover
+  // Close account info popover on outside click or Escape.
   useEffect(() => {
     if (!showAccountInfo) return;
     const onMouseDown = (e: MouseEvent) => {
@@ -115,12 +142,22 @@ export default function ReplSandbox() {
       if (btn) return;
       setShowAccountInfo(false);
     };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        setShowAccountInfo(false);
+        accountInfoBtnRef.current?.focus();
+      }
+    };
     document.addEventListener('mousedown', onMouseDown);
-    return () => document.removeEventListener('mousedown', onMouseDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onMouseDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
   }, [showAccountInfo]);
 
-  // Connect to network on mount and when peer is changed/selected. Ignore in-flight
-  // connect() when the effect re-runs (e.g. user switches network before first resolves).
+  // Connect to peer on mount and network switch, discarding stale in-flight calls.
   useEffect(() => {
     let cancelled = false;
     const bracket = ` [${convex.getPeerHostname()}]`;
@@ -136,30 +173,43 @@ export default function ReplSandbox() {
       }
     };
     connect();
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [addHistory, convex, peerUrl]);
-  
+
   useEffect(() => {
     if (outputRef.current) {
       outputRef.current.scrollTop = outputRef.current.scrollHeight;
     }
   }, [history]);
 
-  // Close result-details popover when clicking outside
+  // Close result-details popover on outside click or Escape.
   useEffect(() => {
     if (openResultId == null) return;
     const onMouseDown = (e: MouseEvent) => {
       if ((e.target as HTMLElement)?.closest?.('[data-result-info]')) return;
       setOpenResultId(null);
     };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        setOpenResultId(null);
+      }
+    };
     document.addEventListener('mousedown', onMouseDown);
-    return () => document.removeEventListener('mousedown', onMouseDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onMouseDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
   }, [openResultId]);
 
   const execute = useCallback(
-    async (source: string, mode: 'query' | 'transact'): Promise<ConvexResponse> => {
+    async (source: string, execMode: 'query' | 'transact'): Promise<ConvexResponse> => {
       setIsExecuting(true);
-      const resp = mode === 'transact' ? await convex.transact(source) : await convex.query(source);
+      const resp =
+        execMode === 'transact' ? await convex.transact(source) : await convex.query(source);
       setIsExecuting(false);
       return resp;
     },
@@ -178,7 +228,7 @@ export default function ReplSandbox() {
 
     const resp = await execute(trimmed, mode);
     const content = contentFromConvexResponse(resp);
-    const isError = !!(resp.errorCode);
+    const isError = !!resp.errorCode;
 
     if (isError && (resp.errorCode === 'NETWORK' || resp.errorCode === 'PEER_ERROR')) {
       setLastNetworkError(content || resp.errorCode || 'Network error');
@@ -189,14 +239,14 @@ export default function ReplSandbox() {
     addHistory({ type: isError ? 'error' : 'output', content, result: resp });
 
     if (!isError) {
-      const juice = typeof resp.info?.juice === 'number' ? resp.info.juice : Math.max(10, trimmed.length * 2);
+      const juice =
+        typeof resp.info?.juice === 'number' ? resp.info.juice : Math.max(10, trimmed.length * 2);
       setTotalJuice((prev) => prev + juice);
       if (mode === 'transact') refreshAccount();
     }
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLFormElement>) => {
-    // Only handle keys when the command input is the target (has focus)
     if (e.target !== inputRef.current) return;
 
     if (e.key === 'Enter') {
@@ -230,9 +280,12 @@ export default function ReplSandbox() {
   };
 
   const copyAddress = () => {
-    if (accountDetails?.address) {
-      navigator.clipboard.writeText(`#${accountDetails.address}`);
+    if (accountDetails?.address && navigator.clipboard) {
+      void navigator.clipboard.writeText(`#${accountDetails.address}`).then(() => {
+        setStatusAnnouncement('Copied address to clipboard');
+      }).catch(() => {});
       setShowAccountInfo(false);
+      accountInfoBtnRef.current?.focus();
     }
   };
 
@@ -273,275 +326,384 @@ export default function ReplSandbox() {
           : '';
       addHistory({ type: 'system', content: `;; Created account #${res.address}${faucetStr}` });
     } catch (e) {
-      addHistory({ type: 'error', content: `;; ${e instanceof Error ? e.message : 'Create account failed'}` });
+      addHistory({
+        type: 'error',
+        content: `;; ${e instanceof Error ? e.message : 'Create account failed'}`,
+      });
     } finally {
       setIsCreating(false);
     }
   };
 
+  const statusText = lastNetworkError
+    ? 'Connection error'
+    : isConnected
+      ? 'Connected'
+      : 'Disconnected';
+
+  const statusTitle = lastNetworkError
+    ? `Error: ${lastNetworkError}`
+    : isConnected
+      ? 'Connected'
+      : 'Disconnected';
+
+  const lineTypeClass: Record<ReplLine['type'], string> = {
+    input: styles.lineInput,
+    output: styles.lineOutput,
+    error: styles.lineError,
+    system: styles.lineSystem,
+  };
+
   return (
-    <div className="repl-sandbox">
-      <div className="repl-header">
-        <div className="repl-header-top">
-          <div className="repl-title">
+    <div className={styles.sandbox}>
+      <div className={styles.header}>
+        <div className={styles.headerTop}>
+          <div className={styles.title}>
             <span>Convex REPL</span>
-            {isExecuting && <span className="repl-executing">...</span>}
+            {isExecuting && <span className={styles.executing}>...</span>}
           </div>
-          <div className="repl-stats">
-            <span className="repl-status-wrap" title={lastNetworkError ? `Error: ${lastNetworkError}` : isConnected ? 'Connected' : 'Disconnected'}>
-              <span className={`repl-indicator ${lastNetworkError ? 'repl-error' : isConnected ? 'repl-connected' : 'repl-disconnected'}`} aria-label={lastNetworkError ? 'Connection error' : isConnected ? 'Connected' : 'Disconnected'} />
+          <div className={styles.stats}>
+            <span className={styles.statusWrap} title={statusTitle}>
+              {lastNetworkError ? (
+                <AlertCircle
+                  size={16}
+                  className={`${styles.statusIcon} ${styles.statusError}`}
+                  aria-hidden="true"
+                />
+              ) : isConnected ? (
+                <Wifi
+                  size={16}
+                  className={`${styles.statusIcon} ${styles.statusConnected}`}
+                  aria-hidden="true"
+                />
+              ) : (
+                <WifiOff
+                  size={16}
+                  className={`${styles.statusIcon} ${styles.statusDisconnected}`}
+                  aria-hidden="true"
+                />
+              )}
+              <span className="sr-only">{statusText}</span>
               <NetworkSelector />
             </span>
-            <span className="repl-juice">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>
-              </svg>
-              {totalJuice.toLocaleString()}
+            <span className={styles.juice}>
+              <Zap size={16} className={styles.btnIcon} aria-hidden="true" />
+              <span className={styles.labelTrim}>{totalJuice.toLocaleString()}</span>
             </span>
           </div>
         </div>
-        <div className="repl-account-line">
-          <div className="repl-address-field">
-            <span className="repl-address-prefix">#</span>
+
+        <div className={styles.accountLine}>
+          <div className={styles.addressField}>
+            <span className={styles.addressPrefix} aria-hidden="true">#</span>
             <input
               type="text"
               value={address ?? ''}
               onChange={(e) => setAddress(e.target.value.replace(/\D/g, '') || null)}
               placeholder="Address"
-              className="repl-address-input"
-              style={{ width: `${Math.min(22, Math.max(8, (address?.length ?? 0) + 1))}ch` }}
+              className={styles.addressInput}
+              style={{ width: `calc(${Math.min(22, Math.max(9, (address?.length ?? 0) + 1))}ch + 4ch)` }}
               autoComplete="off"
               spellCheck={false}
               aria-label="Address"
             />
           </div>
-          <span className="repl-account-key" title="Public key">
+          <span className={styles.accountKey} title="Public key">
             <PublicKey value={accountDetails?.publicKey} peerUrl={peerUrl} />
           </span>
-          <span className="repl-account-balance" title="Account balance (CVM)">
-            {accountDetails ? <><CVMBalance value={accountDetails.balance} /> CVM</> : <span className="repl-account-muted">—</span>}
+          <span className={styles.accountBalance} title="Account balance (CVM)">
+            {accountDetails ? (
+              <>
+                <CVMBalance value={accountDetails.balance} /> CVM
+              </>
+            ) : (
+              <span className={styles.accountMuted}>—</span>
+            )}
           </span>
-          
-       
-          {keyPair && (
+
+          <div className={styles.accountActions}>
+            {keyPair && (
+              <button
+                type="button"
+                className={`${styles.utilityBtn} ${styles.utilityBtnActive}`}
+                onClick={() => setKeyPair(null)}
+                title="Stop using your current key"
+              >
+                <Key size={16} className={styles.btnIcon} aria-hidden="true" />
+                <span className={styles.labelTrim}>Disconnect</span>
+              </button>
+            )}
+            {!keyPair && accountDetails?.publicKey && (
+              <button
+                type="button"
+                className={styles.utilityBtn}
+                onClick={handleConnect}
+                title={
+                  hasMatchingKey
+                    ? 'Use wallet key for Transact'
+                    : 'Import private key for Transact'
+                }
+              >
+                <Key size={16} className={styles.btnIcon} aria-hidden="true" />
+                <span className={styles.labelTrim}>Connect</span>
+              </button>
+            )}
+            {(!address || !keyPair) && (
+              <button
+                type="button"
+                className={styles.utilityBtn}
+                onClick={handleCreateAccount}
+                disabled={!wallet || isCreating}
+                title="Create a new account (Test networks with faucet enabled only)"
+              >
+                <UserPlus size={16} className={styles.btnIcon} aria-hidden="true" />
+                <span className={styles.labelTrim}>
+                  {isCreating ? 'Creating…' : 'Create account'}
+                </span>
+              </button>
+            )}
             <button
               type="button"
-              className="repl-account-connect repl-account-connect-active"
-              onClick={() => setKeyPair(null)}
-              title="Stop using your current key"
+              className={styles.iconBtn}
+              onClick={refreshAccount}
+              disabled={!address || accountLoading}
+              title="Refresh account details"
+              aria-label="Refresh account details"
             >
-              <Key size={14} />
-              Disconnect
+              <RefreshCw size={16} aria-hidden="true" />
             </button>
-          )}
-          {!keyPair && accountDetails?.publicKey && (
-            <button
-              type="button"
-              className="repl-account-connect"
-              onClick={handleConnect}
-              title={hasMatchingKey ? 'Use wallet key for Transact' : 'Import private key for Transact'}
-            >
-              <Key size={14} />
-              Connect
-            </button>
-          )}
-             {(!address || !keyPair) && (
-            <button
-              type="button"
-              className="repl-account-create"
-              onClick={handleCreateAccount}
-              disabled={!wallet || isCreating}
-              title="Create a new account (Test networks with faucet enabled only)"
-            >
-              <UserPlus size={14} />
-              {isCreating ? 'Creating…' : 'Create account'}
-            </button>
-          )}
-          <button
-            type="button"
-            className="repl-account-refresh"
-            onClick={refreshAccount}
-            disabled={!address || accountLoading}
-            title="Refresh account details"
-            aria-label="Refresh account details"
-          >
-            <RefreshCw size={16} aria-hidden />
-          </button>
-          <div className="repl-account-info-wrap" ref={accountInfoPopoverRef}>
-            <button
-              type="button"
-              className="repl-account-info-btn"
-              data-account-info-toggle
-              onClick={() => setShowAccountInfo((v) => !v)}
-              title="Account info & options"
-              disabled={!accountDetails}
-            >
-              <MoreVertical size={16} />
-            </button>
-            {showAccountInfo && accountDetails && (
-              <div className="repl-account-info-popover">
-                <div className="repl-account-info-grid">
-                  <span className="repl-account-info-label">Address</span>
-                  <code className="repl-account-info-value">#{accountDetails.address}</code>
-                  <span className="repl-account-info-label">Balance</span>
-                  <span className="repl-account-info-value"><CVMBalance value={accountDetails.balance} /> CVM</span>
-                  <span className="repl-account-info-label">Memory</span>
-                  <span className="repl-account-info-value">{accountDetails.memorySize.toLocaleString()} bytes</span>
-                  <span className="repl-account-info-label">Sequence</span>
-                  <span className="repl-account-info-value">{accountDetails.sequence}</span>
-                  <span className="repl-account-info-label">Type</span>
-                  <span className="repl-account-info-value">{accountDetails.type}</span>
-                  {accountDetails.publicKey && (
-                    <>
-                      <span className="repl-account-info-label">Key</span>
-                      <code className="repl-account-info-value repl-account-info-key">{accountDetails.publicKey}</code>
-                    </>
-                  )}
-                </div>
-                <div className="repl-account-info-actions">
-                  <button type="button" className="repl-account-info-copy" onClick={copyAddress}>
-                    <Copy size={14} />
-                    Copy address
-                  </button>
-                  {accountDetails.publicKey && !keyPair && (
+            <div className={styles.accountInfoWrap} ref={accountInfoPopoverRef}>
+              <button
+                ref={accountInfoBtnRef}
+                type="button"
+                className={styles.iconBtn}
+                data-account-info-toggle
+                onClick={() => setShowAccountInfo((v) => !v)}
+                title="Account info & options"
+                aria-label="Account info and options"
+                aria-expanded={showAccountInfo}
+                aria-haspopup="true"
+                disabled={!accountDetails}
+              >
+                <MoreVertical size={16} aria-hidden="true" />
+              </button>
+              {showAccountInfo && accountDetails && (
+                <div
+                  className={styles.accountInfoPopover}
+                  role="region"
+                  aria-label="Account details"
+                >
+                  <div className={styles.accountInfoGrid}>
+                    <span className={styles.accountInfoLabel}>Address</span>
+                    <code className={styles.accountInfoValue}>#{accountDetails.address}</code>
+                    <span className={styles.accountInfoLabel}>Balance</span>
+                    <span className={styles.accountInfoValue}>
+                      <CVMBalance value={accountDetails.balance} /> CVM
+                    </span>
+                    <span className={styles.accountInfoLabel}>Memory</span>
+                    <span className={styles.accountInfoValue}>
+                      {accountDetails.memorySize.toLocaleString()} bytes
+                    </span>
+                    <span className={styles.accountInfoLabel}>Sequence</span>
+                    <span className={styles.accountInfoValue}>{accountDetails.sequence}</span>
+                    <span className={styles.accountInfoLabel}>Type</span>
+                    <span className={styles.accountInfoValue}>{accountDetails.type}</span>
+                    {accountDetails.publicKey && (
+                      <>
+                        <span className={styles.accountInfoLabel}>Key</span>
+                        <code className={styles.accountInfoValue}>
+                          {accountDetails.publicKey}
+                        </code>
+                      </>
+                    )}
+                  </div>
+                  <div className={styles.accountInfoActions}>
+                    <button type="button" className={styles.utilityBtn} onClick={copyAddress}>
+                      <Copy size={16} className={styles.btnIcon} aria-hidden="true" />
+                      <span className={styles.labelTrim}>Copy address</span>
+                    </button>
+                    {accountDetails.publicKey && !keyPair && (
+                      <button
+                        type="button"
+                        className={styles.utilityBtn}
+                        onClick={() => {
+                          setShowImportKey(true);
+                          setShowAccountInfo(false);
+                        }}
+                        title="Import private key for Transact"
+                      >
+                        <Key size={16} className={styles.btnIcon} aria-hidden="true" />
+                        <span className={styles.labelTrim}>Import key</span>
+                      </button>
+                    )}
                     <button
                       type="button"
-                      className="repl-account-info-import"
-                      onClick={() => { setShowImportKey(true); setShowAccountInfo(false); }}
-                      title="Import private key for Transact"
+                      className={styles.utilityBtn}
+                      onClick={refreshAccount}
+                      disabled={accountLoading}
+                      title="Refresh account details"
                     >
-                      <Key size={14} />
-                      Import key
+                      <RefreshCw size={16} className={styles.btnIcon} aria-hidden="true" />
+                      <span className={styles.labelTrim}>Refresh</span>
                     </button>
-                  )}
-                  <button type="button" className="repl-account-info-refresh" onClick={refreshAccount} disabled={accountLoading} title="Refresh account details">
-                    <RefreshCw size={14} />
-                    Refresh
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-      </div>
-      
-      <div className="repl-output-wrap">
-        <button onClick={clearHistory} className="repl-clear" title="Clear session" aria-label="Clear session">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <path d="M3 6h18M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2"/>
-          </svg>
-        </button>
-        <div className="repl-output" ref={outputRef}>
-        {history.map((line) => (
-          <div key={line.id} className={`repl-line repl-line-${line.type}`}>
-            {line.type === 'input' && <span className="repl-prompt">λ&gt;</span>}
-            {line.type === 'output' && (
-              <span className="repl-prompt">=&gt;</span>
-            )}
-            {line.type === 'error' && <span className="repl-prompt">!!</span>}
-            <span className="repl-content">{line.content}</span>
-            {line.result && (
-              <span className="repl-line-juice-wrap" data-result-info>
-                {!line.result.errorCode && (
-                  <span className="repl-line-juice">
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
-                      <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>
-                    </svg>
-                    {(line.result.info?.juice ?? 0).toLocaleString()}
-                    {typeof line.result?.latencyMs === 'number' && (
-                      <span className="repl-line-latency"> · {line.result.latencyMs}ms</span>
-                    )}
-                  </span>
-                )}
-                <button
-                  type="button"
-                  className="repl-line-result-info-btn"
-                  onClick={() => setOpenResultId((id) => (id === line.id ? null : line.id))}
-                  title="Response details"
-                  aria-label="Response details"
-                  aria-expanded={openResultId === line.id}
-                >
-                  <Info size={12} aria-hidden />
-                </button>
-                {openResultId === line.id && (
-                  <div className="repl-line-result-popover">
-                    <pre>{JSON.stringify(line.result, null, 2)}</pre>
                   </div>
-                )}
-              </span>
-            )}
+                </div>
+              )}
+            </div>
           </div>
-        ))}
         </div>
       </div>
-      
-      <form onSubmit={handleSubmit} onKeyDown={handleKeyDown} className="repl-input-form">
-        <span className="repl-input-prompt">λ&gt;</span>
-        <input
-          ref={inputRef}
-          type="text"
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          placeholder={mode === 'query' ? 'Query (read-only)...' : 'Transact (requires account)...'}
-          className="repl-input"
-          autoComplete="off"
-          spellCheck={false}
-        />
-        <div className="repl-mode-selector" role="group" aria-label="Execution mode">
-          <button
-            type="button"
-            className={`repl-mode-btn ${mode === 'query' ? 'repl-mode-btn-active' : ''}`}
-            onClick={() => setMode('query')}
-            title="Run a read-only operation. Cannot modify state. Zero fees!"
-          >
-            Query
-          </button>
-          <button
-            type="button"
-            className={`repl-mode-btn ${mode === 'transact' ? 'repl-mode-btn-active' : ''}`}
-            onClick={() => setMode('transact')}
-            title="Execute a signed transaction. Requires an account with the correct private key. Transaction fees are charged"
-          >
-            Transact
-          </button>
-        </div>
+
+      <div className={styles.outputWrap}>
         <button
-          type="submit"
-          className="repl-run-btn"
-          disabled={!input.trim() || isExecuting}
-          title="Run expression (Enter)"
+          type="button"
+          onClick={clearHistory}
+          className={styles.clearBtn}
+          title="Clear session"
+          aria-label="Clear session"
         >
-          Run
+          <Trash2 size={16} aria-hidden="true" />
         </button>
-      </form>
-      
-
-
-      <section className="repl-examples" aria-label="Examples">
-        <div className="repl-examples-group">
-          <h4 className="repl-examples-mode">{mode === 'query' ? 'Query Examples' : 'Transact Examples'}</h4>
-          <ul className="repl-examples-list">
-            {(mode === 'query' ? QUERY_EXAMPLES : TRANSACT_EXAMPLES).map((ex, i) => {
-              const id = `${mode === 'query' ? 'q' : 't'}-${i}`;
-              return (
-                <li key={id} className="repl-examples-item">
-                  <span className="repl-examples-heading">{ex.heading}</span>
-                  <code className="repl-examples-code">
-                    {ex.code} <span className="repl-examples-comment">;; {ex.description}</span>
-                  </code>
+        <div
+          className={styles.output}
+          ref={outputRef}
+          tabIndex={0}
+          role="log"
+          aria-label="REPL output"
+          aria-live="polite"
+        >
+          {history.map((line) => (
+            <div key={line.id} className={`${styles.line} ${lineTypeClass[line.type]}`}>
+              {line.type === 'input' && <span className={styles.prompt}>λ&gt;</span>}
+              {line.type === 'output' && <span className={styles.prompt}>=&gt;</span>}
+              {line.type === 'error' && <span className={styles.prompt}>!!</span>}
+              <span className={styles.content}>{line.content}</span>
+              {line.result && (
+                <span className={styles.lineResultWrap} data-result-info>
+                  {!line.result.errorCode && (
+                    <span className={styles.lineMetrics}>
+                      <span className={styles.lineJuice}>
+                        <Zap size={14} className={styles.btnIcon} aria-hidden="true" />
+                        <span className={styles.labelTrim}>
+                          {(line.result.info?.juice ?? 0).toLocaleString()}
+                        </span>
+                      </span>
+                      {typeof line.result?.latencyMs === 'number' && (
+                        <span className={styles.lineLatency}>{line.result.latencyMs}ms</span>
+                      )}
+                    </span>
+                  )}
                   <button
                     type="button"
-                    className="repl-examples-copy"
-                    onClick={() => {
-                      void navigator.clipboard.writeText(ex.code);
-                      setCopiedId(id);
-                      setTimeout(() => setCopiedId(null), 1500);
-                    }}
-                    title="Copy"
-                    aria-label={`Copy ${ex.heading}`}
+                    className={styles.lineInfoBtn}
+                    onClick={() => setOpenResultId((id) => (id === line.id ? null : line.id))}
+                    title="Response details"
+                    aria-label="Response details"
+                    aria-expanded={openResultId === line.id}
                   >
-                    {copiedId === id ? <Check size={12} aria-hidden /> : <Copy size={12} aria-hidden />}
+                    <Info size={16} aria-hidden="true" />
                   </button>
+                  {openResultId === line.id && (
+                    <div className={styles.resultPopover}>
+                      <pre>{JSON.stringify(line.result, null, 2)}</pre>
+                    </div>
+                  )}
+                </span>
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <form onSubmit={handleSubmit} onKeyDown={handleKeyDown} className={styles.inputForm}>
+        <div className={styles.commandInputWrap}>
+          <span className={styles.inputPrompt} aria-hidden="true">λ&gt;</span>
+          <input
+            ref={inputRef}
+            type="text"
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            placeholder={
+              mode === 'query' ? 'Query (read-only)...' : 'Transact (requires account)...'
+            }
+            className={styles.commandInput}
+            aria-label="Convex Lisp expression"
+            autoComplete="off"
+            spellCheck={false}
+          />
+        </div>
+        <div className={styles.inputControls}>
+          <div className={styles.modeSelector} role="group" aria-label="Execution mode">
+            <button
+              type="button"
+              className={styles.modeBtn}
+              aria-pressed={mode === 'query'}
+              onClick={() => setMode('query')}
+              title="Run a read-only operation. Cannot modify state. Zero fees!"
+            >
+              Query
+            </button>
+            <button
+              type="button"
+              className={styles.modeBtn}
+              aria-pressed={mode === 'transact'}
+              onClick={() => setMode('transact')}
+              title="Execute a signed transaction. Requires an account with the correct private key. Transaction fees are charged"
+            >
+              Transact
+            </button>
+          </div>
+          <button
+            type="submit"
+            className={styles.runBtn}
+            disabled={!input.trim() || isExecuting}
+            title="Run expression (Enter)"
+          >
+            Run
+          </button>
+        </div>
+      </form>
+
+      <section className={styles.examples} aria-label="Examples">
+        <div className={styles.examplesGroup}>
+          <h4 className={styles.examplesMode}>
+            {mode === 'query' ? 'Query Examples' : 'Transact Examples'}
+          </h4>
+          <ul className={styles.examplesList}>
+            {(mode === 'query' ? QUERY_EXAMPLES : TRANSACT_EXAMPLES).map((ex, i) => {
+              const id = `${mode === 'query' ? 'q' : 't'}-${i}`;
+              const isCopied = copiedId === id;
+              return (
+                <li key={id} className={styles.examplesItem}>
+                  <span className={styles.examplesHeading}>{ex.heading}</span>
+                  <div className={styles.examplesCodeRow}>
+                    <code className={styles.examplesCode}>
+                      {ex.code}{' '}
+                      <span className={styles.examplesComment}>;; {ex.description}</span>
+                    </code>
+                    <button
+                      type="button"
+                      className={styles.examplesCopy}
+                      data-copied={isCopied ? 'true' : undefined}
+                      onClick={() => {
+                        if (!navigator.clipboard) return;
+                        void navigator.clipboard.writeText(ex.code).then(() => {
+                          setCopiedId(id);
+                          setStatusAnnouncement(`Copied ${ex.heading} example`);
+                          if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+                          copyTimerRef.current = setTimeout(() => setCopiedId(null), 1500);
+                        }).catch(() => {});
+                      }}
+                      title={isCopied ? 'Copied' : 'Copy'}
+                      aria-label={isCopied ? `Copied ${ex.heading}` : `Copy ${ex.heading}`}
+                    >
+                      {isCopied ? (
+                        <Check size={16} aria-hidden="true" />
+                      ) : (
+                        <Copy size={16} aria-hidden="true" />
+                      )}
+                    </button>
+                  </div>
                 </li>
               );
             })}
@@ -549,10 +711,15 @@ export default function ReplSandbox() {
         </div>
       </section>
 
+      <span className="sr-only" role="status" aria-live="polite">
+        {statusAnnouncement}
+      </span>
+
       <ImportKeyDialog
         isOpen={showImportKey}
         onClose={() => setShowImportKey(false)}
         accountPublicKey={accountDetails?.publicKey}
+        returnFocusRef={accountInfoBtnRef}
         onImport={(hex) => {
           const kp = KeyPair.fromSeed(hex);
           setKeyPair(kp);

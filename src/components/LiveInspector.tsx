@@ -1,8 +1,9 @@
 'use client';
 
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect, useId, useRef } from 'react';
 import { Search, ChevronDown, ChevronRight, Copy, Check } from 'lucide-react';
 import { useConvex } from '@/contexts/ConvexContext';
+import styles from './LiveInspector.module.css';
 
 interface AccountData {
   address: string;
@@ -21,19 +22,24 @@ export default function LiveInspector() {
   const [copied, setCopied] = useState(false);
   const [isSearching, setIsSearching] = useState(false);
   const [searchError, setSearchError] = useState<string | null>(null);
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const envId = useId();
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    };
+  }, []);
 
   const lookupAccount = useCallback(async (input: string): Promise<AccountData | null> => {
     const trimmed = input.trim();
-    
-    // Check if it's an address (starts with # or is a number)
+
     let address: string;
     let cnsName: string | null = null;
-    
+
     if (trimmed.startsWith('#') || trimmed.startsWith('0x') || /^\d+$/.test(trimmed)) {
-      // Direct address lookup
       address = trimmed.startsWith('#') ? trimmed.slice(1) : trimmed;
     } else {
-      // CNS name lookup - try to resolve using @ syntax
       cnsName = trimmed;
       const cnsResult = await convex.query(`@${trimmed}`);
       if (cnsResult.errorCode || cnsResult.value === null || cnsResult.value === undefined) {
@@ -41,19 +47,18 @@ export default function LiveInspector() {
       }
       address = String(cnsResult.value).replace('#', '');
     }
-    
-    // Single combined query for balance and account info
-    // Uses vector syntax per Mike's recommendation to minimize API calls
+
+    // Batch balance and account lookup into one vector query to avoid a second round-trip.
     const combinedResult = await convex.query(`[(balance ${address}) (account ${address})]`);
-    
+
     let balance = 0;
     let memory = 0;
     let environment: string | null = null;
-    
+
     if (Array.isArray(combinedResult.value) && combinedResult.value.length >= 2) {
       const [balanceVal, accountInfo] = combinedResult.value;
       balance = typeof balanceVal === 'number' ? balanceVal : 0;
-      
+
       if (accountInfo && typeof accountInfo === 'object') {
         const info = accountInfo as Record<string, unknown>;
         memory = typeof info.memory === 'number' ? info.memory : 0;
@@ -62,7 +67,7 @@ export default function LiveInspector() {
         }
       }
     }
-    
+
     return {
       address: String(address),
       cnsName,
@@ -75,11 +80,11 @@ export default function LiveInspector() {
   const handleSearch = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!searchQuery.trim() || isSearching) return;
-    
+
     setIsSearching(true);
     setSearchError(null);
     setAccount(null);
-    
+
     try {
       const result = await lookupAccount(searchQuery);
       if (result) {
@@ -96,11 +101,12 @@ export default function LiveInspector() {
   };
 
   const copyAddress = () => {
-    if (account) {
-      navigator.clipboard.writeText(account.address);
+    if (!account || !navigator.clipboard) return;
+    void navigator.clipboard.writeText(account.address).then(() => {
       setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    }
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = setTimeout(() => setCopied(false), 2000);
+    }).catch(() => {});
   };
 
   const formatNumber = (num: number) => {
@@ -111,68 +117,91 @@ export default function LiveInspector() {
   };
 
   return (
-    <div className="live-inspector">
-      <div className="inspector-header">
-        <h3>State Inspector</h3>
-        <span className="inspector-badge">Read-only</span>
+    <div className={styles.inspector}>
+      <div className={styles.header}>
+        <h3 className={styles.heading}>State Inspector</h3>
+        <span className={styles.badge}>Read-only</span>
       </div>
 
-      <form onSubmit={handleSearch} className="inspector-search">
-        <Search size={16} className="inspector-search-icon" />
-        <input
-          type="text"
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          placeholder="Address (e.g., 9, 12) or account number"
-          className="inspector-input"
-        />
-        <button type="submit" className="inspector-search-btn" disabled={isSearching}>
+      <form onSubmit={handleSearch} className={styles.searchForm}>
+        <div className={styles.searchInputWrap}>
+          <Search size={16} className={styles.searchIcon} aria-hidden="true" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Address (e.g., 9, 12) or account number"
+            className={styles.input}
+            aria-label="Account address or CNS name"
+          />
+        </div>
+        <button type="submit" className={styles.searchBtn} disabled={isSearching}>
           {isSearching ? 'Looking...' : 'Lookup'}
         </button>
       </form>
 
       {searchError && (
-        <div className="inspector-error">
+        <div className={styles.error} role="alert">
           <p>{searchError}</p>
         </div>
       )}
 
       {account && (
-        <div className="inspector-result">
-          <div className="inspector-identity">
-            <div className="inspector-address-row">
-              <code className="inspector-address">#{account.address}</code>
-              <button onClick={copyAddress} className="inspector-copy" title="Copy address">
-                {copied ? <Check size={14} /> : <Copy size={14} />}
+        <div className={styles.result}>
+          <div className={styles.identity}>
+            <div className={styles.addressRow}>
+              <code className={styles.address}>#{account.address}</code>
+              <button
+                type="button"
+                onClick={copyAddress}
+                className={styles.copyBtn}
+                data-copied={copied ? 'true' : undefined}
+                title={copied ? 'Copied address' : 'Copy address'}
+                aria-label={copied ? 'Address copied' : 'Copy address'}
+              >
+                {copied ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}
               </button>
             </div>
             {account.cnsName && (
-              <div className="inspector-cns">{account.cnsName}</div>
+              <div className={styles.cns}>{account.cnsName}</div>
             )}
           </div>
 
-          <div className="inspector-stats">
-            <div className="inspector-stat">
-              <span className="inspector-stat-label">Balance</span>
-              <span className="inspector-stat-value">{formatNumber(account.balance)}</span>
+          <div className={styles.stats}>
+            <div className={styles.stat}>
+              <span className={styles.statLabel}>Balance</span>
+              <span className={styles.statValue}>{formatNumber(account.balance)}</span>
             </div>
-            <div className="inspector-stat">
-              <span className="inspector-stat-label">Memory</span>
-              <span className="inspector-stat-value">{formatNumber(account.memory)} bytes</span>
+            <div className={styles.stat}>
+              <span className={styles.statLabel}>Memory</span>
+              <span className={styles.statValue}>{formatNumber(account.memory)} bytes</span>
             </div>
           </div>
 
           {account.environment && (
-            <div className="inspector-source">
-              <button 
+            <div className={styles.source}>
+              <button
+                type="button"
                 onClick={() => setIsSourceExpanded(!isSourceExpanded)}
-                className="inspector-source-toggle"
+                className={styles.sourceToggle}
+                aria-expanded={isSourceExpanded}
+                aria-controls={envId}
               >
-                {isSourceExpanded ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
-                <span>Environment</span>
+                {isSourceExpanded ? (
+                  <ChevronDown size={16} className={styles.toggleIcon} aria-hidden="true" />
+                ) : (
+                  <ChevronRight size={16} className={styles.toggleIcon} aria-hidden="true" />
+                )}
+                <span className={styles.labelTrim}>Environment</span>
               </button>
               {isSourceExpanded && (
-                <pre className="inspector-source-code">
+                <pre
+                  id={envId}
+                  className={styles.sourceCode}
+                  tabIndex={0}
+                  role="region"
+                  aria-label="Account environment JSON"
+                >
                   <code>{account.environment}</code>
                 </pre>
               )}
@@ -182,15 +211,23 @@ export default function LiveInspector() {
       )}
 
       {!account && !searchError && (
-        <div className="inspector-empty">
+        <div className={styles.empty}>
           <p>Enter an account address to inspect state</p>
-          <div className="inspector-examples">
+          <div className={styles.examples}>
             <span>Try:</span>
-            <button onClick={() => setSearchQuery('9')}>Account #9</button>
-            <button onClick={() => setSearchQuery('12')}>Account #12</button>
+            <button type="button" className={styles.exampleBtn} onClick={() => setSearchQuery('9')}>
+              Account #9
+            </button>
+            <button type="button" className={styles.exampleBtn} onClick={() => setSearchQuery('12')}>
+              Account #12
+            </button>
           </div>
         </div>
       )}
+
+      <span className="sr-only" role="status" aria-live="polite">
+        {copied ? 'Address copied to clipboard' : ''}
+      </span>
     </div>
   );
 }

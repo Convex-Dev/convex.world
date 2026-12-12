@@ -6,7 +6,7 @@ export function getHighlighter(): Promise<Highlighter> {
   if (!highlighter) {
     highlighter = createHighlighter({
       langs: ['clojure', 'typescript', 'bash'],
-      themes: ['material-theme-ocean', 'catppuccin-latte'],
+      themes: ['github-dark-high-contrast', 'github-light-high-contrast'],
     });
   }
   return highlighter;

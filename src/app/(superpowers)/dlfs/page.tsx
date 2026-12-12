@@ -8,7 +8,6 @@ export default function DLFS() {
   return (
     <SuperpowerPage href="/dlfs">
       <CtaSection
-        className="vision-cta"
         heading="h2"
         title="Explore storage"
         description="See how DLFS fits the Convex data layer, or dive into the encoding format."

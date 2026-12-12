@@ -1,0 +1,66 @@
+.container {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+  opacity: 0.18;
+}
+
+:global(.light) .container {
+  opacity: 0.14;
+}
+
+.grid {
+  position: absolute;
+  width: min(100%, 680px);
+  aspect-ratio: 1 / 1;
+  height: auto;
+  display: block;
+  mask-image: radial-gradient(circle closest-side at center, #000 18%, transparent 68%);
+  -webkit-mask-image: radial-gradient(circle closest-side at center, #000 18%, transparent 68%);
+}
+
+.gridLine {
+  stroke: var(--accent-highlight);
+  stroke-width: 1;
+  opacity: 0.32;
+}
+
+.logoSvg {
+  position: relative;
+  width: min(240px, 65%);
+  aspect-ratio: 1 / 1;
+  height: auto;
+  display: block;
+}
+
+.logoHex {
+  fill: none;
+  stroke: var(--accent-highlight);
+  stroke-width: 2;
+  opacity: 0.8;
+}
+
+.logoLine {
+  fill: none;
+  stroke: var(--accent-primary);
+  stroke-width: 2;
+  opacity: 0.7;
+}
+
+@media (forced-colors: active) {
+  .grid,
+  .logoSvg {
+    forced-color-adjust: none;
+  }
+
+  .gridLine,
+  .logoHex,
+  .logoLine {
+    stroke: CanvasText;
+  }
+}

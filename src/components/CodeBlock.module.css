@@ -1,0 +1,66 @@
+.well {
+  background: var(--surface-void);
+  border-radius: var(--radius-md);
+  padding: var(--space-5);
+  min-width: 0;
+}
+
+.title {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  line-height: var(--leading-snug);
+  color: var(--color-text-tertiary);
+  margin-block-end: var(--space-3);
+}
+
+.scroll {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  border-radius: var(--radius-sm);
+}
+
+.scroll:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+.pre {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+  color: var(--color-text-primary);
+  margin: 0;
+  overflow-x: auto;
+}
+
+.well :global(.shiki) {
+  background: transparent;
+  padding: 0;
+  margin: 0;
+  overflow: visible;
+}
+
+.well :global(.shiki code) {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+}
+
+.well :global(.shiki),
+.well :global(.shiki span) {
+  color: var(--shiki-dark);
+  background-color: transparent;
+}
+
+:global(.light) .well :global(.shiki),
+:global(.light) .well :global(.shiki span) {
+  color: var(--shiki-light);
+  background-color: transparent;
+}
+
+@media (forced-colors: active) {
+  .well {
+    border: 1px solid CanvasText;
+  }
+}

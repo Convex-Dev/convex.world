@@ -1,0 +1,77 @@
+.wrap {
+  container-type: inline-size;
+  margin-block-start: var(--space-7);
+  width: 100%;
+}
+
+.strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-6);
+  padding: var(--space-4) var(--space-5);
+  background: var(--surface-elevated);
+  border-radius: var(--radius-md);
+  width: fit-content;
+  max-width: 100%;
+}
+
+/* 4-stat strips use a balanced 2x2 grid on narrow containers, stepping to 4-across when space allows */
+.strip[data-count="4"] {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4) var(--space-6);
+  width: 100%;
+}
+
+@container (min-width: 480px) {
+  .strip {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, auto));
+    justify-content: space-between;
+    gap: var(--space-5) clamp(1.25rem, 2.5vw, 2rem);
+    padding: var(--space-5) var(--space-6);
+  }
+}
+
+@container (min-width: 500px) {
+  .strip[data-count="4"] {
+    grid-template-columns: repeat(4, minmax(0, auto));
+    width: fit-content;
+  }
+}
+
+.item {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.value {
+  display: inline-flex;
+  align-items: baseline;
+  font-family: var(--font-mono);
+  font-size: clamp(1.125rem, 1rem + 0.65vw, 1.5rem);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+  min-height: 1.25em;
+  vertical-align: baseline;
+  color: var(--accent-consensus);
+}
+
+.label {
+  display: block;
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  line-height: var(--leading-snug);
+  color: var(--color-text-tertiary);
+}
+
+@media (forced-colors: active) {
+  .strip {
+    border: 1px solid CanvasText;
+  }
+}

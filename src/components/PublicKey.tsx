@@ -1,9 +1,12 @@
 'use client';
 
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Check } from 'lucide-react';
+import styles from './PublicKey.module.css';
+
 /**
- * Displays a public key as hex digits and a small identicon from {peerUrl}/identicon/{hex}.
- * When value is nil/empty, shows "(no key)" and a black box.
- * peerUrl is required for the identicon image; if omitted, only the hex is shown.
+ * Displays a public key as hex digits with an identicon from {peerUrl}/identicon/{hex}.
+ * When value is empty, renders (no key) with no identicon. Clicking a key copies it.
  */
 export default function PublicKey({
   value,
@@ -17,6 +20,9 @@ export default function PublicKey({
   peerUrl?: string | null;
   className?: string;
 }) {
+  const [copied, setCopied] = useState(false);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
   const hex = (value || '').replace(/^0x/i, '').toLowerCase();
   const hasKey = hex.length > 0;
   const base = (peerUrl || '').replace(/\/$/, '');
@@ -26,22 +32,57 @@ export default function PublicKey({
   const label = hasKey ? display + (truncated ? '...' : '') : '(no key)';
   const tooltip = hasKey ? `0x${hex}` : '(no key)';
 
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    };
+  }, []);
+
+  const handleCopy = useCallback(() => {
+    if (!hasKey || !navigator.clipboard) return;
+    void navigator.clipboard.writeText(`0x${hex}`).then(() => {
+      setCopied(true);
+      if (timerRef.current) clearTimeout(timerRef.current);
+      timerRef.current = setTimeout(() => setCopied(false), 1500);
+    }).catch(() => {});
+  }, [hasKey, hex]);
+
+  if (!hasKey) {
+    return (
+      <span className={className ? `${styles.publicKey} ${className}` : styles.publicKey} title={tooltip}>
+        <span className={styles.hex}>{label}</span>
+      </span>
+    );
+  }
+
   return (
-    <span className={className ? `public-key ${className}` : 'public-key'} title={tooltip}>
-      {hasKey && base ? (
-        // Dynamic peer URLs are not compatible with next/image remote patterns.
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={`${base}/identicon/${hex}`}
-          alt=""
-          width={16}
-          height={16}
-          className="public-key-identicon"
-        />
-      ) : (
-        <span className="public-key-identicon public-key-identicon-empty" aria-hidden="true" />
-      )}
-      <span className="public-key-hex">{label}</span>
-    </span>
+    <>
+      <button
+        type="button"
+        className={className ? `${styles.copyButton} ${className}` : styles.copyButton}
+        onClick={handleCopy}
+        title={copied ? 'Copied public key' : `Copy public key: ${tooltip}`}
+        data-copied={copied ? 'true' : undefined}
+      >
+        {copied ? (
+          <Check size={16} className={styles.copiedIcon} aria-hidden="true" />
+        ) : base ? (
+          // Dynamic peer URLs are not compatible with next/image remote patterns.
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={`${base}/identicon/${hex}`}
+            alt=""
+            width={16}
+            height={16}
+            className={styles.identicon}
+          />
+        ) : null}
+        <span className={styles.hex}>{label}</span>
+        <span className="sr-only"> Copy full public key</span>
+      </button>
+      <span className="sr-only" role="status" aria-live="polite">
+        {copied ? 'Copied public key to clipboard' : ''}
+      </span>
+    </>
   );
 }

@@ -1,0 +1,500 @@
+/* Shared layouts for superpower deep-dive pages and the /superpowers index */
+
+/* Superpowers index page (/superpowers) */
+.indexLead {
+  max-width: var(--measure);
+  font-size: var(--text-base);
+  line-height: var(--leading-normal);
+  color: var(--color-text-secondary);
+  margin-block: var(--space-4) var(--space-10);
+}
+
+.indexGroup {
+  margin-block-end: var(--space-12);
+}
+
+.indexGroup:last-child {
+  margin-block-end: 0;
+}
+
+.indexGroupTitle {
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: var(--tracking-snug);
+  color: var(--color-text-primary);
+  margin-block-end: var(--space-5);
+}
+
+/* Caps at 3 columns inside 1280px so 6-item groups render 3x2 and 5-item groups render 3+2 */
+.indexGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: var(--space-4);
+}
+
+.indexGridSingle {
+  grid-template-columns: minmax(0, 480px);
+}
+
+.indexCard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-5);
+  background: var(--surface-elevated);
+  border-radius: var(--radius-md);
+  color: inherit;
+  text-decoration: none;
+  min-width: 0;
+  transition: background-color var(--transition-fast), transform var(--transition-fast);
+}
+
+.indexCard:active {
+  transform: scale(0.96);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .indexCard:hover {
+    background: var(--surface-interactive-hover);
+    color: inherit;
+  }
+
+  .indexCard:hover .indexLabel {
+    color: var(--accent-text-hover);
+  }
+}
+
+.indexLabel {
+  font-family: var(--font-display);
+  font-size: var(--text-base);
+  font-weight: 600;
+  color: var(--accent-text);
+  transition: color var(--transition-fast);
+}
+
+.indexDesc {
+  font-size: var(--text-sm);
+  line-height: var(--leading-snug);
+  color: var(--color-text-secondary);
+}
+
+/* Pillars grid (3-up on wide viewports, borderless surface steps, zero static hover) */
+.pillarsGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: var(--space-6);
+}
+
+.pillarCard {
+  background: var(--surface-elevated);
+  border-radius: var(--radius-lg);
+  padding: var(--space-8) var(--space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.pillarIndex {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: var(--text-2xl);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: var(--leading-none);
+  color: var(--accent-text);
+  margin-block-end: var(--space-2);
+}
+
+.pillarIndex a {
+  color: inherit;
+  font-weight: inherit;
+  transition: color var(--transition-fast);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .pillarIndex a:hover {
+    color: var(--accent-text-hover);
+  }
+}
+
+.pillarCard h3 {
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: 600;
+  color: var(--color-text-primary);
+  margin: 0;
+}
+
+.pillarCard p {
+  font-size: var(--text-base);
+  line-height: var(--leading-normal);
+  color: var(--color-text-secondary);
+  max-width: var(--measure);
+  margin: 0;
+}
+
+/* Asymmetric patent layout: two concise jurisdiction cards stacked beside the longer licence card */
+.patentGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-6);
+}
+
+.patentStack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  min-width: 0;
+}
+
+.patentStack .pillarCard {
+  flex: 1;
+}
+
+@media (min-width: 768px) {
+  .patentGrid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+  }
+}
+
+/* 2-column principles & foundation grids (bare 24px icons, zero icon boxes) */
+.twoColWrap {
+  container-type: inline-size;
+}
+
+.twoColGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-6);
+}
+
+@container (min-width: 640px) {
+  .twoColGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.featureCard {
+  background: var(--surface-elevated);
+  border-radius: var(--radius-lg);
+  padding: var(--space-8) var(--space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.featureIcon {
+  color: var(--accent-text);
+  margin-block-end: var(--space-2);
+  flex-shrink: 0;
+}
+
+.featureCard h3,
+.featureCard h4 {
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: 600;
+  color: var(--color-text-primary);
+  margin: 0;
+}
+
+.featureCard p {
+  font-size: var(--text-base);
+  line-height: var(--leading-normal);
+  color: var(--color-text-secondary);
+  max-width: var(--measure);
+  margin: 0;
+}
+
+/* Architecture stack layers */
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  max-width: var(--container-editorial);
+  margin-inline: auto;
+}
+
+.stackLayer {
+  background: var(--surface-elevated);
+  border-radius: var(--radius-lg);
+  padding: clamp(1.5rem, 1rem + 2vw, 2.5rem);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.stackLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--accent-text);
+}
+
+.stackLabelText {
+  text-box: trim-both cap alphabetic;
+}
+
+.stackLayer h4 {
+  font-family: var(--font-display);
+  font-size: var(--text-2xl);
+  font-weight: 600;
+  line-height: var(--leading-tight);
+  color: var(--color-text-primary);
+  margin: 0;
+}
+
+.stackLayer p {
+  font-size: var(--text-base);
+  line-height: var(--leading-normal);
+  color: var(--color-text-secondary);
+  max-width: var(--measure);
+  margin: 0 0 var(--space-2);
+}
+
+.inlineAction {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: var(--space-2);
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--accent-text);
+  text-decoration: none;
+  padding-block: var(--space-1);
+  transition: color var(--transition-fast);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .inlineAction:hover {
+    color: var(--accent-text-hover);
+  }
+}
+
+.actionLabel {
+  text-box: trim-both cap alphabetic;
+}
+
+.actionIcon {
+  flex-shrink: 0;
+}
+
+@supports not (text-box: trim-both cap alphabetic) {
+  .actionIcon {
+    transform: translateY(-0.5px);
+  }
+}
+
+/* 2-column step grid for 4-step protocol explanations (/cpos, /ai) */
+.stepsGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-6);
+}
+
+@media (min-width: 800px) {
+  .stepsGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Constrained vertical stack for multi-region lists (/lattice) */
+.stepsList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  max-width: var(--container-editorial);
+  margin-inline: auto;
+}
+
+.stepCard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  align-items: flex-start;
+  padding: clamp(1.5rem, 1rem + 1.5vw, 2rem);
+  background: var(--surface-elevated);
+  border-radius: var(--radius-lg);
+  min-width: 0;
+}
+
+.stepHeading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.stepIcon {
+  color: var(--accent-text);
+  flex-shrink: 0;
+}
+
+.stepHeading h3,
+.stepHeading h4 {
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--color-text-primary);
+  margin: 0;
+  text-box: trim-both cap alphabetic;
+}
+
+@supports not (text-box: trim-both cap alphabetic) {
+  .stepIcon {
+    transform: translateY(-0.5px);
+  }
+}
+
+.stepText {
+  font-size: var(--text-base);
+  line-height: var(--leading-normal);
+  color: var(--color-text-secondary);
+  max-width: var(--measure);
+  margin: 0;
+}
+
+/* Side-by-side comparison columns (separated by spacing only, zero non-table list dividers) */
+.comparisonWrap {
+  container-type: inline-size;
+}
+
+.comparison {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-6);
+}
+
+@container (min-width: 720px) {
+  .comparison {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.comparisonCol {
+  background: var(--surface-elevated);
+  border-radius: var(--radius-lg);
+  padding: clamp(1.5rem, 1rem + 2vw, 2.5rem);
+  min-width: 0;
+}
+
+.comparisonCol h4 {
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: 600;
+  color: var(--color-text-primary);
+  margin-block-end: var(--space-6);
+}
+
+.comparisonConvex h4 {
+  color: var(--accent-text);
+}
+
+.comparisonList {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.comparisonList li {
+  font-size: var(--text-base);
+  line-height: var(--leading-normal);
+  color: var(--color-text-secondary);
+}
+
+.comparisonConvex .comparisonList li {
+  color: var(--color-text-primary);
+}
+
+/* Three-column compact cards (capped at 3 columns inside 1280px so 6-item grids render 3x2) */
+.cardsGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: var(--space-6);
+}
+
+.compactCard {
+  background: var(--surface-elevated);
+  border-radius: var(--radius-lg);
+  padding: var(--space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.compactCard h4 {
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: 600;
+  color: var(--color-text-primary);
+  margin: 0;
+}
+
+.compactCard p {
+  font-size: var(--text-base);
+  line-height: var(--leading-normal);
+  color: var(--color-text-secondary);
+  max-width: var(--measure);
+  margin: 0;
+}
+
+/* Editorial story column: 720px flush measure for narrative prose and unclipped Lisp code blocks */
+.story {
+  max-width: var(--container-editorial);
+  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.story p,
+.story > ul,
+.story > ol {
+  font-size: var(--text-editorial);
+  line-height: 1.6;
+  color: var(--color-text-secondary);
+  width: 100%;
+  max-width: 100%;
+  margin-block: 0;
+  margin-inline: auto;
+}
+
+.story strong {
+  color: var(--color-text-primary);
+  font-weight: 600;
+}
+
+.story code {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  color: var(--accent-text);
+  background: var(--surface-void);
+  padding: 0.1em 0.35em;
+  border-radius: 4px;
+}
+
+@media (forced-colors: active) {
+  .indexCard,
+  .pillarCard,
+  .featureCard,
+  .stackLayer,
+  .stepCard,
+  .comparisonCol,
+  .compactCard {
+    border: 1px solid CanvasText;
+  }
+}

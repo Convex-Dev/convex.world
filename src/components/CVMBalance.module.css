@@ -1,0 +1,14 @@
+.balance {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.whole {
+  color: var(--accent-juice);
+  font-weight: 600;
+}
+
+.frac {
+  color: var(--color-text-tertiary);
+}

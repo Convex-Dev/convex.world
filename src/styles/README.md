@@ -10,8 +10,9 @@ added without creating page-specific CSS.
 - `base.css` owns the reset and document-level element defaults.
 - `layout.css` owns the small shared vocabulary used to compose content pages:
   page bounds, sections, responsive grids, shared heroes and shared CTAs.
-- `app/globals.css` contains existing component and page styles while they are
-  migrated. It is a compatibility file, not the default home for new rules.
+- `app/globals.css` is the global stylesheet entry point importing the three
+  foundation files plus a few minimal inline text utility classes. Component
+  and page styles belong in colocated CSS Modules.
 
 ## Rules for new work
 

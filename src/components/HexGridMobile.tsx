@@ -1,19 +1,38 @@
 'use client';
 
-import { useState, useEffect, useMemo } from 'react';
-import { hexPath, axialToPixel as axialToPixelBase, hexBounds, SUPERPOWER_HEXES } from '@/lib/hex';
+import { useEffect, useMemo, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { SQRT3, hexBounds, hexPath, SUPERPOWER_HEXES } from '@/lib/hex';
 import { isRevisit } from '@/lib/session';
 import { usePrefersReducedMotion } from '@/lib/reduced-motion';
+import styles from './HexGridMobile.module.css';
 
-const SIZE = 72;
-const GAP = 0.04;
-const VIEWPORT_WIDTH = 420;
+const UNIT = 66;
+const GAP = 0.045;
 const HEX_SCALE = 0.95;
+const HEX_PATH = hexPath(UNIT * HEX_SCALE);
+const FOCUS_PATH = hexPath(UNIT * (HEX_SCALE - 0.09));
 
-const HEX_PATH = hexPath(SIZE * HEX_SCALE);
+// Compact 3x3 staggered hexagonal cluster (zero orphan tile, fits cleanly on one phone screen)
+const MOBILE_SLOTS: ReadonlyArray<readonly [number, number]> = [
+  [0, 0],
+  [1, 0],
+  [2, 0],
+  [0.5, 1],
+  [1.5, 1],
+  [2.5, 1],
+  [0, 2],
+  [1, 2],
+  [2, 2],
+];
 
-// Split multi-word titles into balanced lines for SVG <tspan> rendering.
-// Native SVG <text> has no word-wrap, so we split manually at the midpoint.
+// Subtle flanking context hexes framing the staggered rows
+const CONTEXT_SLOTS: ReadonlyArray<readonly [number, number]> = [
+  [-0.5, 1],
+  [3, 0],
+  [3, 2],
+];
+
 function titleLines(title: string): string[] {
   const words = title.split(' ');
   if (words.length <= 1) return [title];
@@ -21,149 +40,169 @@ function titleLines(title: string): string[] {
   return [words.slice(0, mid).join(' '), words.slice(mid).join(' ')];
 }
 
-function toPixel(q: number, r: number) {
-  return axialToPixelBase(q, r, SIZE, GAP);
-}
-
-// Generate background hexes - full grid extending in all directions
-function generateBackgroundHexes(): Array<{q: number, r: number}> {
-  const hexes: Array<{q: number, r: number}> = [];
-  const superpowerKeys = new Set(Object.keys(SUPERPOWER_HEXES));
-  
-  // Generate a full grid - extend far in all directions
-  // q range: -4 to 6 (covers left to right edges)
-  // r range: -6 to 4 (extends further up toward subheading)
-  for (let q = -4; q <= 6; q++) {
-    for (let r = -6; r <= 4; r++) {
-      const key = `${q},${r}`;
-      if (superpowerKeys.has(key)) continue;
-      hexes.push({ q, r });
-    }
-  }
-  
-  return hexes;
+function slotToPixel(col: number, row: number): { x: number; y: number } {
+  const gapFactor = 1 + GAP;
+  return {
+    x: col * SQRT3 * UNIT * gapFactor,
+    y: row * 1.5 * UNIT * gapFactor,
+  };
 }
 
 export default function HexGridMobile() {
-  const [animationKey, setAnimationKey] = useState(0);
-  // Start false (SSR-safe) — updated client-side to avoid hydration mismatch
-  // since sessionStorage isn't available during server rendering.
-  const [skipAnimations, setSkipAnimations] = useState(false);
-  // With reduced motion, the grid appears at once
+  const router = useRouter();
   const reduceMotion = usePrefersReducedMotion();
-  const noIntro = skipAnimations || reduceMotion;
+  const [skipIntro, setSkipIntro] = useState(false);
 
   useEffect(() => {
-    if (isRevisit) setSkipAnimations(true);
+    if (isRevisit) setSkipIntro(true);
   }, []);
 
-  // Detect theme changes and replay animation
-  useEffect(() => {
-    const handleThemeChange = () => {
-      setAnimationKey(prev => prev + 1);
-    };
+  const layout = useMemo(() => {
+    const ordered = Object.entries(SUPERPOWER_HEXES)
+      .map(([key, def]) => ({ key, ...def }))
+      .sort((a, b) => a.order - b.order);
 
-    const observer = new MutationObserver((mutations) => {
-      mutations.forEach((mutation) => {
-        if (mutation.attributeName === 'class') {
-          handleThemeChange();
-        }
-      });
+    const tiles = ordered.map((item, idx) => {
+      const [col, row] = MOBILE_SLOTS[idx];
+      const { x, y } = slotToPixel(col, row);
+      return {
+        ...item,
+        x,
+        y,
+        lines: titleLines(item.title),
+      };
     });
 
-    observer.observe(document.documentElement, { attributes: true });
-    return () => observer.disconnect();
+    const contextHexes = CONTEXT_SLOTS.map(([col, row], idx) => ({
+      id: `ctx-${idx}`,
+      ...slotToPixel(col, row),
+    }));
+
+    const maxNeighborDist = SQRT3 * UNIT * (1 + GAP) * 1.08;
+    const bridges: Array<{ id: string; x1: number; y1: number; x2: number; y2: number }> = [];
+    for (let i = 0; i < tiles.length; i++) {
+      for (let j = i + 1; j < tiles.length; j++) {
+        const dx = tiles[j].x - tiles[i].x;
+        const dy = tiles[j].y - tiles[i].y;
+        const dist = Math.hypot(dx, dy);
+        if (dist <= maxNeighborDist) {
+          const mx = (tiles[i].x + tiles[j].x) / 2;
+          const my = (tiles[i].y + tiles[j].y) / 2;
+          const halfSpan = 6.5;
+          bridges.push({
+            id: `${tiles[i].key}-${tiles[j].key}`,
+            x1: mx - (dx / dist) * halfSpan,
+            y1: my - (dy / dist) * halfSpan,
+            x2: mx + (dx / dist) * halfSpan,
+            y2: my + (dy / dist) * halfSpan,
+          });
+        }
+      }
+    }
+
+    const bounds = hexBounds(tiles, UNIT);
+    const padX = 10;
+    const padY = 10;
+    const minX = bounds.minX - padX;
+    const minY = bounds.minY - padY;
+    const width = bounds.maxX - bounds.minX + padX * 2;
+    const height = bounds.maxY - bounds.minY + padY * 2;
+
+    return {
+      viewBox: `${minX.toFixed(1)} ${minY.toFixed(1)} ${width.toFixed(1)} ${height.toFixed(1)}`,
+      tiles,
+      contextHexes,
+      bridges,
+    };
   }, []);
 
-  // Generate background hexes - full grid
-  const backgroundHexes = useMemo(() => generateBackgroundHexes(), []);
+  const playIntro = !skipIntro && !reduceMotion;
 
-  const superpowerPositions = Object.keys(SUPERPOWER_HEXES).map(key => {
-    const [q, r] = key.split(',').map(Number);
-    return toPixel(q, r);
-  });
-
-  const { minX, maxX, minY, maxY } = hexBounds(superpowerPositions, SIZE);
-
-  const svgWidth = Math.max(maxX - minX + 40, VIEWPORT_WIDTH);
-  const svgHeight = maxY - minY + 80;
-  const offsetX = svgWidth / 2 - (minX + maxX) / 2;
-  const offsetY = -minY + 40;
-
-  // Center position for distance calculation
-  const centerPos = toPixel(1, 0);
+  const handleNavigate = (event: React.MouseEvent<HTMLAnchorElement>, href: string, isExternal: boolean) => {
+    if (
+      isExternal ||
+      event.defaultPrevented ||
+      event.button !== 0 ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey
+    ) {
+      return;
+    }
+    event.preventDefault();
+    router.push(href);
+  };
 
   return (
-    <div className="hex-grid-mobile" aria-hidden="true">
+    <nav className={styles.wrapper} aria-label="Convex superpowers">
       <svg
-        key={animationKey}
-        viewBox={`0 0 ${svgWidth} ${svgHeight}`}
-        className="hex-grid-mobile-svg"
+        viewBox={layout.viewBox}
+        className={styles.svg}
         preserveAspectRatio="xMidYMid meet"
       >
-        <g transform={`translate(${offsetX}, ${offsetY})`}>
-          {/* Background hexagons */}
-          {backgroundHexes.map(({ q, r }) => {
-            const { x, y } = toPixel(q, r);
-            const dx = x - centerPos.x;
-            const dy = y - centerPos.y;
-            const distance = Math.sqrt(dx * dx + dy * dy);
-            const delay = noIntro ? 0 : 0.8 + (distance / 300) * 0.3;
-
-            return (
+        <g className={playIntro ? styles.introGroup : undefined}>
+          <g className={styles.bgLayer} aria-hidden="true">
+            {layout.contextHexes.map((ctx) => (
               <path
-                key={`bg-${q}-${r}`}
+                key={ctx.id}
                 d={HEX_PATH}
-                transform={`translate(${x}, ${y})`}
-                className="hex-grid-cell"
-                style={{ animationDelay: `${delay}s` }}
+                transform={`translate(${ctx.x.toFixed(1)}, ${ctx.y.toFixed(1)})`}
+                className={styles.bgHex}
               />
-            );
-          })}
+            ))}
+            {layout.bridges.map((b) => (
+              <line
+                key={b.id}
+                x1={b.x1.toFixed(1)}
+                y1={b.y1.toFixed(1)}
+                x2={b.x2.toFixed(1)}
+                y2={b.y2.toFixed(1)}
+                className={styles.bridge}
+              />
+            ))}
+          </g>
 
-          {/* Superpower hexagons */}
-          {Object.entries(SUPERPOWER_HEXES).map(([key, superpower]) => {
-            const [q, r] = key.split(',').map(Number);
-            const { x, y } = toPixel(q, r);
-            const superpowerDelay = noIntro ? 0 : 0.3 + superpower.order * 0.12;
-            const isExternal = superpower.href.startsWith('http');
+          <g>
+            {layout.tiles.map((tile) => {
+              const isExternal = tile.href.startsWith('http');
 
-            return (
-              <g
-                key={key}
-                className="hex-superpower"
-                transform={`translate(${x}, ${y})`}
-              >
-                <a href={superpower.href} target={isExternal ? '_blank' : undefined}>
-                  <path
-                    d={HEX_PATH}
-                    className="hex-superpower-path"
-                    style={{ animationDelay: `${superpowerDelay}s` }}
-                  />
-                  {/* Native SVG <text> instead of <foreignObject> — iOS Safari
-                     has long-standing rendering bugs with foreignObject that
-                     cause labels to be invisible on real devices. */}
-                  <g className="hex-superpower-title-group"
-                    style={{ animationDelay: `${superpowerDelay + 0.1}s` }}
+              return (
+                <g
+                  key={tile.key}
+                  transform={`translate(${tile.x.toFixed(1)}, ${tile.y.toFixed(1)})`}
+                >
+                  <a
+                    href={tile.href}
+                    target={isExternal ? '_blank' : undefined}
+                    rel={isExternal ? 'noopener noreferrer' : undefined}
+                    aria-label={`${tile.title}: ${tile.desc}`}
+                    className={styles.tileLink}
+                    onClick={(e) => handleNavigate(e, tile.href, isExternal)}
                   >
-                    <text className="hex-superpower-title" textAnchor="middle" dominantBaseline="middle">
-                      {(() => {
-                        const lines = titleLines(superpower.title);
-                        if (lines.length === 1) return lines[0];
-                        return lines.map((line, i) => (
-                          <tspan key={i} x={0} dy={i === 0 ? '-0.6em' : '1.2em'}>
-                            {line}
-                          </tspan>
-                        ));
-                      })()}
-                    </text>
-                  </g>
-                </a>
-              </g>
-            );
-          })}
+                    <g className={styles.tileInteractive}>
+                      <path d={HEX_PATH} className={styles.tilePolygon} />
+                      <path d={FOCUS_PATH} className={styles.focusRing} />
+                      <text className={styles.title} textAnchor="middle" dominantBaseline="middle">
+                        {tile.lines.length === 1 ? (
+                          tile.lines[0]
+                        ) : (
+                          tile.lines.map((line, i) => (
+                            <tspan key={line} x={0} dy={i === 0 ? '-0.55em' : '1.18em'}>
+                              {line}
+                              {i < tile.lines.length - 1 ? ' ' : ''}
+                            </tspan>
+                          ))
+                        )}
+                      </text>
+                    </g>
+                  </a>
+                </g>
+              );
+            })}
+          </g>
         </g>
       </svg>
-    </div>
+    </nav>
   );
 }

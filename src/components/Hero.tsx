@@ -1,37 +1,47 @@
 import Link from 'next/link';
+import HexGridBackground from './HexGridBackground';
 import HexGridMobile from './HexGridMobile';
+import styles from './Hero.module.css';
 
 export default function Hero() {
   return (
-    <section className="hero hero-split">
-      <div className="hero-left">
-        <h1 className="hero-title">
-          <span className="hero-accent-bold">Engine</span> for the<br />agentic economy
-        </h1>
-        
-        <p className="hero-subtitle">
-          The open network for data and value exchange in an agentic world.
-        </p>
+    <div className={styles.heroOuter}>
+      <section className={styles.hero}>
+        <div className={styles.grid}>
+          <div className={styles.copyCol}>
+            <h1 className={styles.title}>
+              <span className={styles.accent}>Engine</span> for the
+              <br />
+              agentic economy
+            </h1>
 
-        <div className="hero-cta-group">
-          <Link href="/developers" className="btn btn-primary btn-lg">
-            <span>Start building</span>
-          </Link>
-          <Link href="/sandbox" className="btn btn-sandbox btn-lg">
-            <span>Sandbox</span>
-          </Link>
-          <Link href="/vision" className="btn btn-secondary btn-lg">
-            <span>Vision</span>
-          </Link>
+            <p className={styles.subtitle}>
+              The open network for data and value exchange in an agentic world.
+            </p>
+
+            <div className={styles.ctaGroup}>
+              <Link href="/developers" className={`${styles.cta} ${styles.ctaPrimary}`}>
+                Start building
+              </Link>
+              <Link href="/sandbox" className={`${styles.cta} ${styles.ctaSandbox}`}>
+                Sandbox
+              </Link>
+              <Link href="/vision" className={`${styles.cta} ${styles.ctaSecondary}`}>
+                Vision
+              </Link>
+            </div>
+          </div>
+
+          <div className={styles.latticeStage}>
+            <div className={styles.desktopLattice}>
+              <HexGridBackground />
+            </div>
+            <div className={styles.mobileLattice}>
+              <HexGridMobile />
+            </div>
+          </div>
         </div>
-        
-        {/* Mobile hex grid - shown only on mobile */}
-        <HexGridMobile />
-      </div>
-      
-      <div className="hero-right">
-        {/* Superpower content is rendered in the HexGridBackground */}
-      </div>
-    </section>
+      </section>
+    </div>
   );
 }

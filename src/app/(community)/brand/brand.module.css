@@ -1,0 +1,229 @@
+.logoCard {
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Each logo previews inside a uniform height window on its intended ground regardless of site theme */
+.logoPreview {
+  padding: var(--space-6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 168px;
+}
+
+.logoPreviewLight {
+  background: var(--brand-ground-light);
+}
+
+.logoPreviewDark {
+  background: var(--brand-ground-dark);
+}
+
+.logoImage {
+  object-fit: contain;
+  max-height: 92px;
+  max-width: 82%;
+  width: auto;
+  height: auto;
+}
+
+.logoInfo {
+  padding: var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  flex: 1;
+}
+
+.logoInfo h3 {
+  font-size: var(--text-base);
+  font-weight: 600;
+  color: var(--color-text-primary);
+  margin: 0;
+}
+
+.logoInfo p {
+  font-size: var(--text-sm);
+  line-height: var(--leading-snug);
+  color: var(--color-text-secondary);
+  margin: 0 0 var(--space-3);
+  flex: 1;
+}
+
+.logoMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  align-items: center;
+}
+
+.downloadLink {
+  color: var(--accent-text);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .downloadLink:hover {
+    color: var(--accent-text-hover);
+  }
+}
+
+.linkLabel {
+  text-box: trim-both cap alphabetic;
+}
+
+.linkIcon {
+  flex-shrink: 0;
+}
+
+@supports not (text-box: trim-both cap alphabetic) {
+  .linkIcon {
+    transform: translateY(-0.5px);
+  }
+}
+
+/* Brand colours grid */
+.colorsGrid {
+  display: grid;
+  gap: var(--space-5);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+}
+
+.colorCard {
+  overflow: hidden;
+}
+
+.colorSwatch {
+  height: 88px;
+  forced-color-adjust: none;
+}
+
+.colorInfo {
+  padding: var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.colorInfo h4 {
+  font-size: var(--text-base);
+  font-weight: 600;
+  color: var(--color-text-primary);
+  margin: 0;
+}
+
+.colorCode {
+  display: inline-block;
+  align-self: flex-start;
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-primary);
+  background: var(--surface-void);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+}
+
+.colorInfo p {
+  font-size: var(--text-sm);
+  line-height: var(--leading-snug);
+  color: var(--color-text-secondary);
+  margin: 0;
+}
+
+/* Usage guidelines */
+.guidelinesGrid {
+  display: grid;
+  gap: var(--space-5);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+}
+
+.guidelineCard {
+  padding: var(--space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.guidelineNumber {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent-text);
+}
+
+.guidelineCard h4 {
+  font-size: var(--text-lg);
+  font-weight: 600;
+  color: var(--color-text-primary);
+  margin: 0;
+}
+
+.guidelineCard p {
+  font-size: var(--text-base);
+  line-height: var(--leading-normal);
+  color: var(--color-text-secondary);
+  margin: 0;
+}
+
+/* Typography cards (bare crisp icons, no icon box containers) */
+.typographyGrid {
+  display: grid;
+  gap: var(--space-5);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+}
+
+.fontCard {
+  padding: var(--space-6);
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-4);
+}
+
+.fontIcon {
+  color: var(--accent-text);
+  flex-shrink: 0;
+  margin-block-start: 2px;
+}
+
+.fontInfo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.fontInfo h4 {
+  font-size: var(--text-lg);
+  font-weight: 600;
+  color: var(--color-text-primary);
+  margin: 0;
+}
+
+.fontInfo p {
+  font-size: var(--text-base);
+  line-height: var(--leading-normal);
+  color: var(--color-text-secondary);
+  margin: 0;
+}
+
+.fontLink {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-block-start: var(--space-2);
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--accent-text);
+  text-decoration: none;
+  transition: color var(--transition-fast);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .fontLink:hover {
+    color: var(--accent-text-hover);
+  }
+}

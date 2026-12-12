@@ -1,7 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Copy, Check, Terminal } from "lucide-react";
+import styles from "./InstallCommands.module.css";
 
 function AppleLogo({ size = 16 }: { size?: number }) {
   return (
@@ -21,19 +22,45 @@ function WindowsLogo({ size = 16 }: { size?: number }) {
 
 export function CopyBlock({ text }: { text: string }) {
   const [copied, setCopied] = useState(false);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    };
+  }, []);
 
   const handleCopy = useCallback(() => {
-    navigator.clipboard.writeText(text).then(() => {
+    if (!navigator.clipboard) return;
+    void navigator.clipboard.writeText(text).then(() => {
       setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    });
+      if (timerRef.current) clearTimeout(timerRef.current);
+      timerRef.current = setTimeout(() => setCopied(false), 2000);
+    }).catch(() => {});
   }, [text]);
 
   return (
-    <div className="quickstart-code copy-block" onClick={handleCopy}>
-      <code>{text}</code>
-      <span className="copy-icon" aria-label="Copy to clipboard">
-        {copied ? <Check size={16} /> : <Copy size={16} />}
+    <div className={styles.copyBlock}>
+      <div
+        className={styles.codeScroll}
+        tabIndex={0}
+        role="region"
+        aria-label={`Install command: ${text}`}
+      >
+        <code className={styles.code}>{text}</code>
+      </div>
+      <button
+        type="button"
+        className={styles.copyBtn}
+        onClick={handleCopy}
+        data-copied={copied ? "true" : undefined}
+        aria-label={copied ? "Copied command to clipboard" : `Copy command: ${text}`}
+        title={copied ? "Copied" : "Copy to clipboard"}
+      >
+        {copied ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}
+      </button>
+      <span className="sr-only" role="status" aria-live="polite">
+        {copied ? "Copied command to clipboard" : ""}
       </span>
     </div>
   );
@@ -47,29 +74,29 @@ export default function InstallCommands() {
   }, []);
 
   return (
-    <div className="downloads-platforms">
-      <div className="hover-card download-platform-card download-platform-active">
-        <h3>
-          <span className="platform-icons">
+    <div className={styles.platforms}>
+      <div className={styles.platformCard}>
+        <h3 className={styles.platformHeading}>
+          <span className={styles.platformIcons} aria-hidden="true">
             <AppleLogo />
-            <Terminal size={16} />
+            <Terminal size={16} aria-hidden="true" />
           </span>
-          macOS / Linux
+          <span className={styles.platformLabel}>macOS / Linux</span>
         </h3>
         <CopyBlock text={`curl -fsSL ${host}/install.sh | bash`} />
-        <p className="quickstart-note">
+        <p className={styles.note}>
           Works on macOS, Linux, and Windows via WSL or Git Bash.
         </p>
       </div>
-      <div className="hover-card download-platform-card download-platform-active">
-        <h3>
-          <span className="platform-icons">
+      <div className={styles.platformCard}>
+        <h3 className={styles.platformHeading}>
+          <span className={styles.platformIcons} aria-hidden="true">
             <WindowsLogo />
           </span>
-          Windows PowerShell
+          <span className={styles.platformLabel}>Windows PowerShell</span>
         </h3>
         <CopyBlock text={`irm ${host}/install.ps1 | iex`} />
-        <p className="quickstart-note">
+        <p className={styles.note}>
           Run in PowerShell. Creates a <code>convex</code> command available
           system-wide.
         </p>

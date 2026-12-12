@@ -8,7 +8,6 @@ export default function NonProfit() {
   return (
     <SuperpowerPage href="/foundation">
       <CtaSection
-        className="vision-cta"
         heading="h2"
         title="Join the movement"
         description="Convex is built for public benefit. Join the community or meet the team."

@@ -1,9 +1,10 @@
 'use client';
 
+import styles from './CVMBalance.module.css';
+
 /**
- * Displays a raw CVM balance in the format XX.000 000 000.
- * Value is in the smallest unit (one billionth of a CVM): 1 CVM = 10^9 units.
- * The whole CVM part is highlighted (yellow); the fractional part is muted.
+ * Displays a raw CVM balance in the format XX.000000000.
+ * Value is in copper (one billionth of a CVM): 1 CVM = 10^9 copper.
  */
 export default function CVMBalance({
   value,
@@ -19,9 +20,9 @@ export default function CVMBalance({
   const wholeFormatted = whole.toLocaleString('en-US', { maximumFractionDigits: 0 });
 
   return (
-    <span className={className ? `cvm-balance ${className}` : 'cvm-balance'}>
-      <span className="cvm-balance-whole">{wholeFormatted}</span>
-      <span className="cvm-balance-frac">.{fracStr}</span>
+    <span className={className ? `${styles.balance} ${className}` : styles.balance}>
+      <span className={styles.whole}>{wholeFormatted}</span>
+      <span className={styles.frac}>.{fracStr}</span>
     </span>
   );
 }

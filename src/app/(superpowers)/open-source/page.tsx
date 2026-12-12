@@ -8,7 +8,6 @@ export default function OpenSource() {
   return (
     <SuperpowerPage href="/open-source">
       <CtaSection
-        className="vision-cta"
         heading="h2"
         title="Get involved"
         description="Explore the code, join the community, or start building on Convex."
