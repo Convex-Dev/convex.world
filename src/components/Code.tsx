@@ -1,3 +1,5 @@
+import styles from "./CodeBlock.module.css";
+
 interface CodeProps {
   children: string;
   language?: string;
@@ -6,13 +8,9 @@ interface CodeProps {
 
 export default function Code({ children, language, className = "" }: CodeProps) {
   return (
-    <div className={`code-block ${className}`}>
-      {language && (
-        <div className="code-language">
-          {language}
-        </div>
-      )}
-      <pre>
+    <div className={className ? `${styles.well} ${className}` : styles.well}>
+      {language && <div className={styles.title}>{language}</div>}
+      <pre className={styles.pre}>
         <code>{children}</code>
       </pre>
     </div>

@@ -1,10 +1,11 @@
-import { ReactNode } from "react";
+import { type ReactNode } from "react";
 import { ArrowUpRight, BookOpen } from "lucide-react";
 import ExtLink from "@/components/ExtLink";
 import ContentPage from "@/components/ContentPage";
 import StructuredData from "@/lib/structured-data";
 import Highlights from "@/components/Highlights";
 import { getSuperpowerMetadata, getSuperpowerPage, buildHeroTitle } from "@/data/superpowers";
+import styles from "./SuperpowerPage.module.css";
 
 interface SuperpowerPageProps {
   href: string;
@@ -19,40 +20,43 @@ interface SuperpowerPageProps {
 export default function SuperpowerPage({ href, visual, heroMeta, heroContent, children }: SuperpowerPageProps) {
   const metadata = getSuperpowerMetadata(href);
   const page = getSuperpowerPage(href);
-
+  const cleanTag = page.tag.replace(/^\/\/\s*/, "");
+  const hasRight = Boolean(visual || heroContent);
   const defaultMeta = <Highlights items={page.highlights} />;
 
   return (
     <ContentPage>
-      <section className="vision-hero">
-        <span className="dev-hero-tag">{page.tag}</span>
-        <div className="vision-hero-content">
-          <h1>{buildHeroTitle(page)}</h1>
-          <p className="vision-hero-text">{page.description}</p>
-          {heroMeta !== undefined ? heroMeta : defaultMeta}
-        </div>
-        {(visual || heroContent) && (
-          <div className="vision-hero-right">
-            {visual}
-            {heroContent && <div className="vision-hero-panel">{heroContent}</div>}
+      <div className={styles.heroContainer}>
+        <section className={hasRight ? `${styles.hero} ${styles.heroSplit}` : `${styles.hero} ${styles.heroSingle}`}>
+          <div className={styles.heroContent}>
+            {cleanTag && <span className={styles.tag}>{cleanTag}</span>}
+            <h1 className={styles.heroTitle}>{buildHeroTitle(page)}</h1>
+            <p className={styles.heroDesc}>{page.description}</p>
+            {heroMeta !== undefined ? heroMeta : defaultMeta}
           </div>
-        )}
-      </section>
-      <div className="vision-content">{children}</div>
+          {hasRight && (
+            <div className={styles.heroRight}>
+              {visual && <div className={styles.heroVisual}>{visual}</div>}
+              {heroContent && <div className={styles.heroPanel}>{heroContent}</div>}
+            </div>
+          )}
+        </section>
+      </div>
+      <div className={styles.body}>{children}</div>
       {page.docs && page.docs.length > 0 && (
-        <section className="vision-section superpower-docs">
-          <div className="superpower-docs-header">
-            <BookOpen size={20} strokeWidth={1.5} />
+        <section className={styles.docsSection}>
+          <div className={styles.docsHeader}>
+            <BookOpen size={20} strokeWidth={1.75} aria-hidden="true" />
             <h2>Documentation &amp; References</h2>
           </div>
-          <div className="superpower-docs-grid">
+          <div className={styles.docsGrid}>
             {page.docs.map((doc) => (
-              <ExtLink key={doc.href} href={doc.href} className="superpower-doc-card">
-                <span className="superpower-doc-label">
-                  {doc.label}
-                  <ArrowUpRight size={14} />
+              <ExtLink key={doc.href} href={doc.href} className={styles.docCard}>
+                <span className={styles.docLabel}>
+                  <span className={styles.docLabelText}>{doc.label}</span>
+                  <ArrowUpRight size={16} strokeWidth={1.75} className={styles.docIcon} aria-hidden="true" />
                 </span>
-                {doc.description && <span className="superpower-doc-desc">{doc.description}</span>}
+                {doc.description && <span className={styles.docDesc}>{doc.description}</span>}
               </ExtLink>
             ))}
           </div>

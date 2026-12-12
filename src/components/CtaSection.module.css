@@ -1,0 +1,30 @@
+.cta {
+  text-align: center;
+  max-width: var(--container-narrow);
+  margin-inline: auto;
+  padding-block: var(--section-py);
+  padding-inline: var(--space-4);
+}
+
+.title {
+  font-family: var(--font-display);
+  font-size: var(--text-section);
+  font-weight: 600;
+  line-height: var(--leading-tight);
+  letter-spacing: var(--tracking-tight);
+  color: var(--color-text-primary);
+  margin-block-end: var(--space-4);
+}
+
+.description {
+  font-size: var(--text-base);
+  line-height: var(--leading-normal);
+  color: var(--color-text-secondary);
+  max-width: 68ch;
+  margin-inline: auto;
+  margin-block-end: var(--space-8);
+}
+
+.externalBtn {
+  padding-inline-end: calc(var(--space-6) - 2px);
+}

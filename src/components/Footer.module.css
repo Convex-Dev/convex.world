@@ -1,0 +1,120 @@
+.footer {
+  position: relative;
+  z-index: 20;
+  background-color: var(--surface-void);
+  border: 0;
+  padding-block: var(--space-12) var(--space-10);
+}
+
+.footer::before {
+  content: none;
+  display: none;
+}
+
+.inner {
+  width: min(100% - 2 * var(--page-px), var(--container-max));
+  margin-inline: auto;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-8);
+}
+
+.column {
+  min-width: 0;
+}
+
+.columnHeading {
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  line-height: var(--leading-snug);
+  letter-spacing: 0;
+  color: var(--color-text-primary);
+  margin-bottom: var(--space-4);
+}
+
+.linkList {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-block: var(--space-1);
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  font-weight: 400;
+  line-height: var(--leading-snug);
+  color: var(--color-text-secondary);
+  text-decoration: none;
+  border-radius: var(--radius-sm);
+  transition: color var(--transition-fast);
+}
+
+@media (min-width: 768px) and (pointer: fine) {
+  .link {
+    min-height: 32px;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .link:hover {
+    color: var(--color-text-primary);
+  }
+}
+
+.bottom {
+  margin-top: var(--space-12);
+}
+
+.bottomText {
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+  color: var(--color-text-tertiary);
+  max-width: var(--measure);
+}
+
+.bottom a {
+  color: var(--color-text-secondary);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .bottom a:hover {
+    color: var(--color-text-primary);
+  }
+}
+
+@media (min-width: 600px) {
+  .grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-8);
+  }
+}
+
+@media (min-width: 768px) {
+  .footer {
+    padding-block: var(--space-16) var(--space-12);
+  }
+}
+
+@media (min-width: 1024px) {
+  .grid {
+    gap: var(--space-12);
+  }
+}
+
+@media (forced-colors: active) {
+  .link {
+    text-decoration: underline;
+  }
+}

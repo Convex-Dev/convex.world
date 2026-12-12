@@ -1,0 +1,24 @@
+.header {
+  text-align: center;
+  max-width: var(--container-narrow);
+  margin-inline: auto;
+  margin-block-end: clamp(2rem, 1.5rem + 2vw, 3.5rem);
+}
+
+.title {
+  font-family: var(--font-display);
+  font-size: var(--text-section);
+  font-weight: 600;
+  line-height: var(--leading-tight);
+  letter-spacing: var(--tracking-tight);
+  color: var(--color-text-primary);
+  margin-block-end: var(--space-3);
+}
+
+.subtitle {
+  font-size: var(--text-base);
+  line-height: var(--leading-normal);
+  color: var(--color-text-secondary);
+  max-width: 68ch;
+  margin-inline: auto;
+}

@@ -1,217 +1,659 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import {
+  useState,
+  useEffect,
+  useRef,
+  type FocusEvent,
+  type KeyboardEvent,
+  type PointerEvent,
+} from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
+import { usePathname } from 'next/navigation';
+import { ArrowUpRight, ChevronDown, Menu, X } from 'lucide-react';
 import ColorMode from './ColorMode';
 import Logo from './Logo';
-
 import ExtLink from '@/components/ExtLink';
-import { navDropdowns } from '@/data/nav-dropdowns';
+import { navDropdowns, type NavDropdown } from '@/data/nav-dropdowns';
 import { getIcon } from '@/lib/icons';
+import styles from './Navigation.module.css';
 
-/** Shift a dropdown menu left just enough to stay within the viewport. */
+type OpenSource = 'hover' | 'click' | 'keyboard' | null;
+
+function normalizePath(path: string): string {
+  if (!path || path === '/') return '/';
+  return path.endsWith('/') ? path.slice(0, -1) : path;
+}
+
+/** Shift an open dropdown panel horizontally so it stays within viewport margins. */
 function clampToViewport(el: HTMLDivElement | null) {
   if (!el) return;
-  el.style.transform = '';
+  el.style.translate = '';
   const rect = el.getBoundingClientRect();
-  const overflow = rect.right - window.innerWidth + 16;
-  if (overflow > 0) el.style.transform = `translateX(-${overflow}px)`;
+  const margin = 16;
+
+  if (rect.right > window.innerWidth - margin) {
+    const overflowRight = rect.right - (window.innerWidth - margin);
+    const maxShift = Math.max(0, rect.left - margin);
+    el.style.translate = `-${Math.min(overflowRight, maxShift)}px 0`;
+  } else if (rect.left < margin) {
+    el.style.translate = `${margin - rect.left}px 0`;
+  }
+}
+
+function dropdownContainsPath(dropdown: NavDropdown, currentPath: string): boolean {
+  if (normalizePath(dropdown.href) === currentPath) return true;
+  if (dropdown.featuredItem && normalizePath(dropdown.featuredItem.href) === currentPath) {
+    return true;
+  }
+  return dropdown.sections.some((section) =>
+    section.items.some(
+      (item) => !item.external && normalizePath(item.href) === currentPath
+    )
+  );
 }
 
 export default function Navigation() {
+  const pathname = usePathname();
+  const currentPath = normalizePath(pathname ?? '/');
+
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [openDropdown, setOpenDropdown] = useState<string | null>(null);
+
   const navRef = useRef<HTMLElement>(null);
+  const burgerRef = useRef<HTMLButtonElement>(null);
+  const triggerRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const menuRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  const openedViaRef = useRef<OpenSource>(null);
 
-  const closeMenu = () => setIsMenuOpen(false);
+  const closeDropdown = (returnFocusKey?: string) => {
+    setOpenDropdown(null);
+    openedViaRef.current = null;
+    if (returnFocusKey) {
+      triggerRefs.current[returnFocusKey]?.focus();
+    }
+  };
 
-  // Close dropdown when clicking outside
+  const closeMenu = (returnFocusToBurger = false) => {
+    setIsMenuOpen(false);
+    if (returnFocusToBurger) {
+      requestAnimationFrame(() => {
+        burgerRef.current?.focus();
+      });
+    }
+  };
+
+  const closeAll = () => {
+    setOpenDropdown(null);
+    openedViaRef.current = null;
+    setIsMenuOpen(false);
+  };
+
+  // Close menus on route changes (including browser back/forward navigation).
   useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
+    setOpenDropdown(null);
+    openedViaRef.current = null;
+    setIsMenuOpen(false);
+  }, [pathname]);
+
+  // Clamp the active dropdown to viewport bounds on open and window resize.
+  useEffect(() => {
+    if (!openDropdown) return;
+    const panel = menuRefs.current[openDropdown];
+    clampToViewport(panel);
+
+    const handleResize = () => clampToViewport(menuRefs.current[openDropdown]);
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, [openDropdown]);
+
+  // Close open desktop dropdown when clicking outside the navigation bar.
+  useEffect(() => {
+    if (!openDropdown) return;
+    const handlePointerDown = (event: globalThis.PointerEvent) => {
       if (navRef.current && !navRef.current.contains(event.target as Node)) {
         setOpenDropdown(null);
+        openedViaRef.current = null;
       }
     };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
+    document.addEventListener('pointerdown', handlePointerDown);
+    return () => document.removeEventListener('pointerdown', handlePointerDown);
+  }, [openDropdown]);
 
-  // Prevent body scroll when menu is open
+  // Allow Escape to dismiss hovered/open desktop dropdowns and the mobile menu.
   useEffect(() => {
-    if (isMenuOpen) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.removeProperty('overflow');
-    }
+    if (!openDropdown && !isMenuOpen) return;
+
+    const handleKeyDown = (event: globalThis.KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      if (isMenuOpen) {
+        setIsMenuOpen(false);
+        requestAnimationFrame(() => {
+          burgerRef.current?.focus();
+        });
+      } else if (openDropdown) {
+        const keyToFocus =
+          navRef.current?.contains(document.activeElement) ? openDropdown : undefined;
+        setOpenDropdown(null);
+        openedViaRef.current = null;
+        if (keyToFocus) {
+          triggerRefs.current[keyToFocus]?.focus();
+        }
+      }
+    };
+
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [openDropdown, isMenuOpen]);
+
+  // Lock background page scroll while the mobile drawer is open and close on desktop resize.
+  useEffect(() => {
+    if (!isMenuOpen) return;
+
+    document.body.style.overflow = 'hidden';
+    const desktopMql = window.matchMedia('(min-width: 880px)');
+    const handleDesktopChange = (event: MediaQueryListEvent) => {
+      if (event.matches) setIsMenuOpen(false);
+    };
+    desktopMql.addEventListener('change', handleDesktopChange);
+
     return () => {
       document.body.style.removeProperty('overflow');
+      desktopMql.removeEventListener('change', handleDesktopChange);
     };
   }, [isMenuOpen]);
 
+  const focusMenuItem = (dropdownKey: string, position: 'first' | 'last') => {
+    requestAnimationFrame(() => {
+      const panel = menuRefs.current[dropdownKey];
+      if (!panel) return;
+      const links = panel.querySelectorAll<HTMLAnchorElement>('a[href]');
+      if (links.length === 0) return;
+      const target = position === 'first' ? links[0] : links[links.length - 1];
+      target?.focus();
+    });
+  };
+
+  const handleContainerPointerEnter = (
+    event: PointerEvent<HTMLLIElement>,
+    key: string
+  ) => {
+    if (event.pointerType !== 'mouse') return;
+    setOpenDropdown(key);
+    openedViaRef.current = 'hover';
+  };
+
+  const handleContainerPointerLeave = (
+    event: PointerEvent<HTMLLIElement>,
+    key: string
+  ) => {
+    if (event.pointerType !== 'mouse') return;
+    if (openDropdown === key && openedViaRef.current === 'hover') {
+      setOpenDropdown(null);
+      openedViaRef.current = null;
+    }
+  };
+
+  const handleContainerBlur = (event: FocusEvent<HTMLLIElement>, key: string) => {
+    if (openDropdown !== key) return;
+    const nextFocused = event.relatedTarget as Node | null;
+    if (!event.currentTarget.contains(nextFocused)) {
+      setOpenDropdown(null);
+      openedViaRef.current = null;
+    }
+  };
+
+  const handleTriggerClick = (key: string) => {
+    if (openDropdown === key && openedViaRef.current === 'hover') {
+      // Promote a hover-opened menu to click-pinned instead of flashing closed.
+      openedViaRef.current = 'click';
+      return;
+    }
+    if (openDropdown === key) {
+      closeDropdown();
+    } else {
+      setOpenDropdown(key);
+      openedViaRef.current = 'click';
+    }
+  };
+
+  const handleTriggerKeyDown = (
+    event: KeyboardEvent<HTMLButtonElement>,
+    dropdownIndex: number,
+    key: string
+  ) => {
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      setOpenDropdown(key);
+      openedViaRef.current = 'keyboard';
+      focusMenuItem(key, 'first');
+      return;
+    }
+
+    if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      setOpenDropdown(key);
+      openedViaRef.current = 'keyboard';
+      focusMenuItem(key, 'last');
+      return;
+    }
+
+    if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+      event.preventDefault();
+      const delta = event.key === 'ArrowRight' ? 1 : -1;
+      const nextIndex = (dropdownIndex + delta + navDropdowns.length) % navDropdowns.length;
+      const nextKey = navDropdowns[nextIndex].key;
+      triggerRefs.current[nextKey]?.focus();
+      if (openDropdown !== null) {
+        setOpenDropdown(nextKey);
+        openedViaRef.current = 'keyboard';
+      }
+    }
+  };
+
+  const handleMenuKeyDown = (
+    event: KeyboardEvent<HTMLDivElement>,
+    key: string
+  ) => {
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp' && event.key !== 'Home' && event.key !== 'End') {
+      return;
+    }
+
+    const panel = menuRefs.current[key];
+    if (!panel) return;
+    const links = Array.from(panel.querySelectorAll<HTMLAnchorElement>('a[href]'));
+    if (links.length === 0) return;
+
+    event.preventDefault();
+    const currentIndex = links.indexOf(document.activeElement as HTMLAnchorElement);
+
+    if (event.key === 'Home') {
+      links[0].focus();
+    } else if (event.key === 'End') {
+      links[links.length - 1].focus();
+    } else if (event.key === 'ArrowDown') {
+      links[(currentIndex + 1 + links.length) % links.length].focus();
+    } else if (event.key === 'ArrowUp') {
+      links[(currentIndex - 1 + links.length) % links.length].focus();
+    }
+  };
+
   return (
     <>
-      <header>
-        <nav ref={navRef}>
-          <Link href="/" aria-label="Convex home">
-            <Logo className="nav-logo" />
+      <header className={styles.header}>
+        <nav ref={navRef} className={styles.nav} aria-label="Primary">
+          <Link
+            href="/"
+            className={styles.logoLink}
+            aria-label="Convex home"
+            onClick={closeAll}
+          >
+            <Logo
+              variant="logo"
+              className={styles.logo}
+              aria-hidden="true"
+              role={undefined}
+              aria-label={undefined}
+              focusable="false"
+            />
           </Link>
 
-          {/* Desktop Navigation with Dropdowns */}
-          <div className="nav-desktop">
-            <div className="nav-links-group">
-              {navDropdowns.map((dropdown) => (
-                <div
-                  key={dropdown.key}
-                  className="nav-dropdown-container"
-                  onMouseEnter={() => setOpenDropdown(dropdown.key)}
-                  onMouseLeave={() => setOpenDropdown(null)}
-                >
-                  <Link
-                    href={dropdown.href}
-                    className={`nav-link nav-dropdown-trigger ${openDropdown === dropdown.key ? 'active' : ''} ${dropdown.navClass ?? ''}`}
-                  >
-                    {dropdown.label}
-                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="nav-dropdown-arrow">
-                      <path d="M6 9l6 6 6-6"/>
-                    </svg>
-                  </Link>
+          <div className={styles.desktop}>
+            <ul className={styles.navList}>
+              {navDropdowns.map((dropdown, dropdownIndex) => {
+                const isOpen = openDropdown === dropdown.key;
+                const isCurrentSection = dropdownContainsPath(dropdown, currentPath);
+                const panelId = `nav-panel-${dropdown.key}`;
+                const hasGraphic = Boolean(dropdown.graphicKey);
+                const isThreeCol = dropdown.sections.length >= 3;
+                const menuVariantClass = hasGraphic
+                  ? styles.menuWithGraphic
+                  : dropdown.featuredItem
+                    ? styles.menuWide
+                    : isThreeCol
+                      ? styles.menuThreeCol
+                      : styles.menuCompact;
 
-                  {openDropdown === dropdown.key && (
-                    <div className="nav-dropdown-menu" ref={clampToViewport}>
-                      <div className={`nav-dropdown-menu-inner ${!dropdown.graphicKey ? 'nav-dropdown-menu-wide' : ''}`}>
-                        {dropdown.featuredItem && (
-                          <Link
-                            href={dropdown.featuredItem.href}
-                            className="nav-dropdown-featured"
-                            onClick={() => setOpenDropdown(null)}
+                const triggerClasses = [
+                  styles.trigger,
+                  dropdown.navClass === 'nav-link-bold' ? styles.triggerBold : '',
+                  isCurrentSection ? styles.triggerCurrent : '',
+                  isOpen ? styles.triggerOpen : '',
+                ]
+                  .filter(Boolean)
+                  .join(' ');
+
+                return (
+                  <li
+                    key={dropdown.key}
+                    className={styles.dropdownContainer}
+                    onPointerEnter={(e) => handleContainerPointerEnter(e, dropdown.key)}
+                    onPointerLeave={(e) => handleContainerPointerLeave(e, dropdown.key)}
+                    onBlur={(e) => handleContainerBlur(e, dropdown.key)}
+                  >
+                    <button
+                      ref={(el) => {
+                        triggerRefs.current[dropdown.key] = el;
+                      }}
+                      type="button"
+                      className={triggerClasses}
+                      aria-expanded={isOpen}
+                      aria-controls={panelId}
+                      onClick={() => handleTriggerClick(dropdown.key)}
+                      onKeyDown={(e) => handleTriggerKeyDown(e, dropdownIndex, dropdown.key)}
+                    >
+                      <span className={styles.triggerLabel}>{dropdown.label}</span>
+                      <ChevronDown
+                        size={16}
+                        strokeWidth={1.75}
+                        className={styles.triggerChevron}
+                        aria-hidden="true"
+                        focusable="false"
+                      />
+                    </button>
+
+                    <div
+                      id={panelId}
+                      ref={(el) => {
+                        menuRefs.current[dropdown.key] = el;
+                      }}
+                      className={`${styles.menu} ${isOpen ? styles.menuOpen : ''}`}
+                      inert={!isOpen}
+                      onKeyDown={(e) => handleMenuKeyDown(e, dropdown.key)}
+                    >
+                      <div className={`${styles.menuInner} ${menuVariantClass}`}>
+                        <div className={styles.menuBody}>
+                          {dropdown.featuredItem && (
+                            <Link
+                              href={dropdown.featuredItem.href}
+                              className={styles.featured}
+                              aria-current={
+                                normalizePath(dropdown.featuredItem.href) === currentPath
+                                  ? 'page'
+                                  : undefined
+                              }
+                              onClick={() => closeDropdown()}
+                            >
+                              <svg
+                                width="18"
+                                height="18"
+                                viewBox="-60 -60 120 120"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="5"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                className={styles.featuredIcon}
+                                aria-hidden="true"
+                                focusable="false"
+                              >
+                                <path d="M 0,-52 L 45,-26 L 45,26 L 0,52 L -45,26 L -45,-26 Z" />
+                                <line x1="0" y1="52" x2="-45" y2="-26" />
+                                <line x1="0" y1="52" x2="0" y2="-52" />
+                                <line x1="0" y1="52" x2="45" y2="-26" />
+                              </svg>
+                              <span className={styles.featuredLabel}>
+                                {dropdown.featuredItem.label}
+                              </span>
+                              {dropdown.featuredItem.description && (
+                                <span className={styles.featuredDesc}>
+                                  {dropdown.featuredItem.description}
+                                </span>
+                              )}
+                            </Link>
+                          )}
+
+                          <div
+                            className={`${styles.sections} ${
+                              isThreeCol ? styles.sectionsThreeCol : styles.sectionsTwoCol
+                            }`}
                           >
-                            <svg className="nav-dropdown-featured-icon" viewBox="-60 -60 120 120" fill="none" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" stroke="rgba(140, 210, 80, 0.8)">
-                              <path d="M 0,-52 L 45,-26 L 45,26 L 0,52 L -45,26 L -45,-26 Z"/>
-                              <line x1="0" y1="52" x2="-45" y2="-26"/><line x1="0" y1="52" x2="0" y2="-52"/><line x1="0" y1="52" x2="45" y2="-26"/>
-                            </svg>
-                            <span className="nav-dropdown-featured-label">{dropdown.featuredItem.label}</span>
-                            {dropdown.featuredItem.description && <span className="nav-dropdown-featured-desc">{dropdown.featuredItem.description}</span>}
-                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="nav-dropdown-featured-arrow">
-                              <path d="M5 12h14M12 5l7 7-7 7"/>
-                            </svg>
-                          </Link>
-                        )}
-                        <div className="nav-dropdown-sections">
-                          {dropdown.sections.map((section, idx) => (
-                            <div key={idx} className="nav-dropdown-section">
-                              {section.title && <span className="nav-dropdown-title">{section.title}</span>}
-                              {section.items.map((item) => {
-                                const Icon = getIcon(item.icon);
-                                return item.external ? (
-                                  <ExtLink
-                                    key={item.label}
-                                    href={item.href}
-                                    className={`nav-dropdown-item ${item.featured ? 'nav-dropdown-item-active' : ''}`}
-                                    onClick={() => setOpenDropdown(null)}
-                                  >
-                                    <span className="nav-dropdown-item-icon"><Icon size={16} /></span>
-                                    <span className="nav-dropdown-item-content">
-                                      <span className="nav-dropdown-item-label">{item.label}</span>
-                                      {item.description && <span className="nav-dropdown-item-desc">{item.description}</span>}
-                                    </span>
-                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="nav-external-icon">
-                                      <path d="M7 17L17 7M17 7H7M17 7V17"/>
-                                    </svg>
-                                  </ExtLink>
-                                ) : (
-                                  <Link
-                                    key={item.label}
-                                    href={item.href}
-                                    className={`nav-dropdown-item ${item.featured ? 'nav-dropdown-item-active' : ''}`}
-                                    onClick={() => setOpenDropdown(null)}
-                                  >
-                                    <span className="nav-dropdown-item-icon"><Icon size={16} /></span>
-                                    <span className="nav-dropdown-item-content">
-                                      <span className="nav-dropdown-item-label">{item.label}</span>
-                                      {item.description && <span className="nav-dropdown-item-desc">{item.description}</span>}
-                                    </span>
-                                  </Link>
-                                );
-                              })}
-                            </div>
-                          ))}
+                            {dropdown.sections.map((section, idx) => (
+                              <div key={section.title ?? idx} className={styles.section}>
+                                {section.title && (
+                                  <span className={styles.groupHeading}>{section.title}</span>
+                                )}
+                                <ul className={styles.sectionList}>
+                                  {section.items.map((item) => {
+                                    const Icon = getIcon(item.icon);
+                                    const isCurrent =
+                                      !item.external &&
+                                      normalizePath(item.href) === currentPath;
+                                    const itemClass = `${styles.item} ${
+                                      item.featured || isCurrent ? styles.itemActive : ''
+                                    }`;
+
+                                    const content = (
+                                      <>
+                                        <span className={styles.itemIcon} aria-hidden="true">
+                                          <Icon
+                                            size={16}
+                                            strokeWidth={1.75}
+                                            focusable="false"
+                                          />
+                                        </span>
+                                        <span className={styles.itemContent}>
+                                          <span className={styles.itemLabelRow}>
+                                            <span className={styles.itemLabel}>{item.label}</span>
+                                            {item.external && (
+                                              <ArrowUpRight
+                                                size={14}
+                                                strokeWidth={1.75}
+                                                className={styles.externalIcon}
+                                                aria-hidden="true"
+                                                focusable="false"
+                                              />
+                                            )}
+                                          </span>
+                                          {item.description && (
+                                            <span className={styles.itemDesc}>
+                                              {item.description}
+                                            </span>
+                                          )}
+                                        </span>
+                                      </>
+                                    );
+
+                                    return (
+                                      <li key={item.label}>
+                                        {item.external ? (
+                                          <ExtLink
+                                            href={item.href}
+                                            className={itemClass}
+                                            onClick={() => closeDropdown()}
+                                          >
+                                            {content}
+                                          </ExtLink>
+                                        ) : (
+                                          <Link
+                                            href={item.href}
+                                            className={itemClass}
+                                            aria-current={isCurrent ? 'page' : undefined}
+                                            onClick={() => closeDropdown()}
+                                          >
+                                            {content}
+                                          </Link>
+                                        )}
+                                      </li>
+                                    );
+                                  })}
+                                </ul>
+                              </div>
+                            ))}
+                          </div>
                         </div>
+
                         {dropdown.graphicKey && (
-                          <div className="nav-dropdown-graphic">
+                          <div className={styles.graphic} aria-hidden="true">
                             <Image
                               src={`/images/navbar/${dropdown.graphicKey}.webp`}
-                              alt={dropdown.label}
+                              alt=""
                               width={440}
                               height={700}
-                              className="nav-dropdown-graphic-img"
+                              className={styles.graphicImg}
                             />
                           </div>
                         )}
                       </div>
                     </div>
-                  )}
-                </div>
-              ))}
-
-            </div>
-
-            <div className="nav-utils-group">
-              <ColorMode />
-            </div>
+                  </li>
+                );
+              })}
+            </ul>
           </div>
 
-          {/* Mobile Menu Button */}
-          <button
-            className="nav-burger"
-            onClick={() => setIsMenuOpen(!isMenuOpen)}
-            aria-label="Toggle menu"
-            aria-expanded={isMenuOpen}
-          >
-            <span className={`burger-line ${isMenuOpen ? 'open' : ''}`} />
-            <span className={`burger-line ${isMenuOpen ? 'open' : ''}`} />
-            <span className={`burger-line ${isMenuOpen ? 'open' : ''}`} />
-          </button>
+          <div className={styles.actions}>
+            <ColorMode />
+            <button
+              ref={burgerRef}
+              type="button"
+              className={styles.burger}
+              onClick={() => setIsMenuOpen((prev) => !prev)}
+              aria-label={isMenuOpen ? 'Close menu' : 'Open menu'}
+              aria-expanded={isMenuOpen}
+              aria-controls="mobile-navigation-menu"
+            >
+              {isMenuOpen ? (
+                <X size={20} strokeWidth={1.75} aria-hidden="true" focusable="false" />
+              ) : (
+                <Menu size={20} strokeWidth={1.75} aria-hidden="true" focusable="false" />
+              )}
+            </button>
+          </div>
         </nav>
       </header>
 
-      {/* Mobile Navigation */}
       {isMenuOpen && (
-        <div className="mobile-menu-overlay">
-          {navDropdowns.map((dropdown) => (
-            <div key={dropdown.key} className="mobile-menu-section">
-              <Link href={dropdown.href} onClick={closeMenu} className="mobile-menu-link mobile-menu-link-main">
-                {dropdown.label}
-              </Link>
-              <div className="mobile-menu-subitems">
-                {dropdown.sections.flatMap(section => section.items.slice(0, 3)).map((item, idx) => {
-                  const isOverview = item.label.toLowerCase().includes('overview') || item.label === 'Community Hub';
-                  return item.external ? (
-                    <ExtLink
-                      key={`${dropdown.key}-${item.label}-${idx}`}
-                      href={item.href}
-                      onClick={closeMenu}
-                      className={`mobile-menu-sublink ${isOverview ? 'mobile-menu-sublink-overview' : ''}`}
-                    >
-                      {item.label}
-                    </ExtLink>
-                  ) : (
-                    <Link
-                      key={`${dropdown.key}-${item.label}-${idx}`}
-                      href={item.href}
-                      onClick={closeMenu}
-                      className={`mobile-menu-sublink ${isOverview ? 'mobile-menu-sublink-overview' : ''}`}
-                    >
-                      {item.label}
-                    </Link>
-                  );
-                })}
-              </div>
-            </div>
-          ))}
+        <div
+          id="mobile-navigation-menu"
+          className={styles.mobileMenu}
+          role="region"
+          aria-label="Mobile navigation"
+        >
+          <div className={styles.mobileInner}>
+            {navDropdowns.map((dropdown) => {
+              const isCurrentGroup = dropdownContainsPath(dropdown, currentPath);
 
-          <div className="mobile-menu-footer">
-            <ColorMode />
+              return (
+              <div key={dropdown.key} className={styles.mobileGroup}>
+                <Link
+                  href={dropdown.href}
+                  onClick={() => closeMenu()}
+                  className={`${styles.mobileGroupHeading} ${
+                    isCurrentGroup ? styles.mobileGroupHeadingCurrent : ''
+                  }`}
+                >
+                  {dropdown.label}
+                </Link>
+
+                {dropdown.featuredItem && (
+                  <Link
+                    href={dropdown.featuredItem.href}
+                    onClick={() => closeMenu()}
+                    className={styles.mobileFeatured}
+                    aria-current={
+                      normalizePath(dropdown.featuredItem.href) === currentPath
+                        ? 'page'
+                        : undefined
+                    }
+                  >
+                    <svg
+                      width="20"
+                      height="20"
+                      viewBox="-60 -60 120 120"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="5"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      className={styles.featuredIcon}
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path d="M 0,-52 L 45,-26 L 45,26 L 0,52 L -45,26 L -45,-26 Z" />
+                      <line x1="0" y1="52" x2="-45" y2="-26" />
+                      <line x1="0" y1="52" x2="0" y2="-52" />
+                      <line x1="0" y1="52" x2="45" y2="-26" />
+                    </svg>
+                    <span className={styles.featuredContent}>
+                      <span className={styles.featuredLabel}>
+                        {dropdown.featuredItem.label}
+                      </span>
+                      {dropdown.featuredItem.description && (
+                        <span className={styles.featuredDesc}>
+                          {dropdown.featuredItem.description}
+                        </span>
+                      )}
+                    </span>
+                  </Link>
+                )}
+
+                {dropdown.sections.map((section, sectionIdx) => (
+                  <div
+                    key={section.title ?? sectionIdx}
+                    className={styles.mobileSubgroup}
+                  >
+                    {section.title && (
+                      <span className={styles.mobileSubgroupTitle}>{section.title}</span>
+                    )}
+                    <ul className={styles.mobileSubitems}>
+                      {section.items.map((item) => {
+                        const Icon = getIcon(item.icon);
+                        const isCurrent =
+                          !item.external && normalizePath(item.href) === currentPath;
+                        const sublinkClass = `${styles.mobileSublink} ${
+                          item.featured || isCurrent ? styles.mobileSublinkActive : ''
+                        }`;
+
+                        const itemBody = (
+                          <>
+                            <span className={styles.mobileSublinkIcon} aria-hidden="true">
+                              <Icon size={16} strokeWidth={1.75} focusable="false" />
+                            </span>
+                            <span className={styles.mobileSublinkLabel}>{item.label}</span>
+                            {item.external && (
+                              <ArrowUpRight
+                                size={16}
+                                strokeWidth={1.75}
+                                className={styles.externalIcon}
+                                aria-hidden="true"
+                                focusable="false"
+                              />
+                            )}
+                          </>
+                        );
+
+                        return (
+                          <li key={`${dropdown.key}-${item.label}`}>
+                            {item.external ? (
+                              <ExtLink
+                                href={item.href}
+                                onClick={() => closeMenu()}
+                                className={sublinkClass}
+                              >
+                                {itemBody}
+                              </ExtLink>
+                            ) : (
+                              <Link
+                                href={item.href}
+                                onClick={() => closeMenu()}
+                                className={sublinkClass}
+                                aria-current={isCurrent ? 'page' : undefined}
+                              >
+                                {itemBody}
+                              </Link>
+                            )}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+              );
+            })}
           </div>
         </div>
       )}

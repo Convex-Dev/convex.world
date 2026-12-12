@@ -1,7 +1,7 @@
 import Link from "next/link";
 import ExtLink from "@/components/ExtLink";
 import { PROTONET_PEER_URL } from "@/lib/networks";
-import { CONVEX_RELEASE_VERSION } from "@/data/release";
+import styles from "./Footer.module.css";
 
 interface FooterLink {
   text: string;
@@ -48,32 +48,27 @@ const footerData: FooterColumn[] = [
 export default function Footer() {
   const renderFooterLink = (link: FooterLink) => {
     if (link.href.startsWith("/")) {
-      return <Link href={link.href}>{link.text}</Link>;
+      return (
+        <Link href={link.href} className={styles.link}>
+          {link.text}
+        </Link>
+      );
     }
-    return <ExtLink href={link.href}>{link.text}</ExtLink>;
+    return (
+      <ExtLink href={link.href} className={styles.link}>
+        {link.text}
+      </ExtLink>
+    );
   };
 
   return (
-    <footer>
-      <div className="footer-content">
-        {/* Network Status Strip */}
-        <div className="footer-status">
-          <div className="status-item">
-            <span className="status-indicator status-live" />
-            <span className="status-label">Network</span>
-            <span className="status-value">Operational</span>
-          </div>
-          <div className="status-item">
-            <span className="status-label">Latest Release</span>
-            <span className="status-value">{`v${CONVEX_RELEASE_VERSION}`}</span>
-          </div>
-        </div>
-
-        <div className="footer-grid">
+    <footer className={styles.footer}>
+      <div className={styles.inner}>
+        <div className={styles.grid}>
           {footerData.map((column) => (
-            <div key={column.title} className="footer-column">
-              <h3>{column.title}</h3>
-              <ul>
+            <div key={column.title} className={styles.column}>
+              <h3 className={styles.columnHeading}>{column.title}</h3>
+              <ul className={styles.linkList}>
                 {column.links.map((link) => (
                   <li key={link.href}>
                     {renderFooterLink(link)}
@@ -83,8 +78,9 @@ export default function Footer() {
             </div>
           ))}
         </div>
-        <div className="footer-bottom">
-          <p>Convex Foundation — Infrastructure for deterministic economic systems</p>
+
+        <div className={styles.bottom}>
+          <p className={styles.bottomText}>Convex Foundation — Infrastructure for deterministic economic systems</p>
         </div>
       </div>
     </footer>

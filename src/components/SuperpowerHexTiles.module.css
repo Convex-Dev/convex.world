@@ -1,0 +1,132 @@
+.container {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.svg {
+  width: 100%;
+  height: auto;
+  max-height: 520px;
+  display: block;
+}
+
+.tileGroup {
+  transition: opacity 180ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.tileDimmed {
+  opacity: 0.55;
+}
+
+.tileLink {
+  cursor: pointer;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.tileLink:focus-visible {
+  outline: 2px solid var(--color-focus-ring, #6aaaee);
+  outline-offset: 2px;
+}
+
+.tileInteractive {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 150ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.tileLink:active .tileInteractive {
+  transform: scale(0.96);
+}
+
+.hex {
+  fill: var(--viz-surface-node, #161b24);
+  stroke: var(--viz-ink-muted, #416ba9);
+  stroke-width: 1.5;
+  stroke-opacity: 0.65;
+  transition:
+    fill 180ms cubic-bezier(0.23, 1, 0.32, 1),
+    stroke 180ms cubic-bezier(0.23, 1, 0.32, 1),
+    stroke-opacity 180ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.tileActive .hex {
+  fill: var(--viz-surface-node-hover, #283142);
+  stroke: var(--viz-ink-primary, #6aaaee);
+  stroke-opacity: 1;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .tileLink:hover .hex {
+    fill: var(--viz-surface-node-hover, #283142);
+    stroke: var(--viz-ink-primary, #6aaaee);
+    stroke-opacity: 1;
+  }
+}
+
+.focusRing {
+  fill: none;
+  stroke: var(--color-focus-ring, #6aaaee);
+  stroke-width: 2;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.tileLink:focus-visible .focusRing {
+  opacity: 1;
+}
+
+.titleGroup {
+  pointer-events: none;
+  transition: transform 180ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.tileActive .titleGroup {
+  transform: translateY(-14px);
+}
+
+.title {
+  font-family: var(--font-display, var(--font-sans));
+  font-size: 16px;
+  font-weight: 600;
+  fill: var(--color-text-primary, #f5f7fa);
+  letter-spacing: -0.02em;
+  pointer-events: none;
+}
+
+.descGroup {
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 180ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.tileActive .descGroup {
+  opacity: 1;
+}
+
+.desc {
+  font-family: var(--font-body, var(--font-sans));
+  font-size: 11px;
+  font-weight: 500;
+  fill: var(--color-text-secondary, #bac3d1);
+  pointer-events: none;
+}
+
+@media (forced-colors: active) {
+  .hex {
+    fill: Canvas;
+    stroke: LinkText;
+    stroke-opacity: 1;
+  }
+
+  .title,
+  .desc {
+    fill: CanvasText;
+  }
+
+  .focusRing {
+    stroke: Highlight;
+  }
+}

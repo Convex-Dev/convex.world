@@ -1,4 +1,5 @@
 import type { ComponentProps, ReactNode } from 'react';
+import styles from './Hex.module.css';
 
 type HexProps = Omit<ComponentProps<'div'>, 'children'> & {
   width?: number | string;
@@ -17,20 +18,18 @@ export default function Hex({
   return (
     <div
       {...props}
-      className={className ? `hex-icon ${className}` : 'hex-icon'}
+      className={className ? `${styles.hex} ${className}` : styles.hex}
       style={{ width, height, ...style }}
     >
       <svg
-        style={{
-          position: 'absolute',
-          width: '100%',
-          height: '100%',
-        }}
+        className={styles.frame}
+        viewBox="-60 -60 120 120"
+        aria-hidden="true"
+        focusable="false"
       >
         <use href="/svg/hex.svg#hex-polygon" />
       </svg>
-      {children}
+      {children && <span className={styles.content}>{children}</span>}
     </div>
   );
 }
-

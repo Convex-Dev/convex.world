@@ -2,6 +2,7 @@ import { ReactNode } from "react";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import ExtLink from "@/components/ExtLink";
+import styles from "./CtaSection.module.css";
 
 interface CtaLink {
   label: string;
@@ -19,23 +20,32 @@ interface CtaSectionProps {
   children?: ReactNode;
 }
 
-export default function CtaSection({ className = "page-cta", title, description, links, heading = "h3", children }: CtaSectionProps) {
+export default function CtaSection({
+  className,
+  title,
+  description,
+  links,
+  heading = "h3",
+  children,
+}: CtaSectionProps) {
   const Heading = heading;
+  const sectionClass = className ? `${styles.cta} ${className}` : styles.cta;
+
   return (
-    <section className={className}>
-      <Heading>{title}</Heading>
-      <p>{description}</p>
+    <section className={sectionClass}>
+      <Heading className={styles.title}>{title}</Heading>
+      <p className={styles.description}>{description}</p>
       <div className="btn-group">
         {links.map((link) => {
-          const cls = `btn btn-${link.variant ?? "primary"}`;
+          const baseCls = `btn btn-${link.variant ?? "primary"}`;
           return link.external ? (
-            <ExtLink key={link.href} href={link.href} className={cls}>
-              {link.label}
-              <ArrowUpRight size={14} />
+            <ExtLink key={link.href} href={link.href} className={`${baseCls} ${styles.externalBtn}`}>
+              <span>{link.label}</span>
+              <ArrowUpRight size={16} strokeWidth={1.75} aria-hidden="true" />
             </ExtLink>
           ) : (
-            <Link key={link.href} href={link.href} className={cls}>
-              {link.label}
+            <Link key={link.href} href={link.href} className={baseCls}>
+              <span>{link.label}</span>
             </Link>
           );
         })}
