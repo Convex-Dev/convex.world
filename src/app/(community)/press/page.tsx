@@ -107,14 +107,14 @@ export default function Press() {
           subtitle="Specifications for technical press"
         />
         <div className="press-specs-card">
-          <div className="press-specs">
+          <dl className="press-specs">
             {techSpecs.map((spec) => (
               <div key={spec.label} className="press-spec">
                 <dt>{spec.label}</dt>
                 <dd>{spec.value}</dd>
               </div>
             ))}
-          </div>
+          </dl>
         </div>
       </section>
 

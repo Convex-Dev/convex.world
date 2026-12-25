@@ -30,12 +30,13 @@ export function CopyBlock({ text }: { text: string }) {
   }, [text]);
 
   return (
-    <div className="quickstart-code copy-block" onClick={handleCopy}>
+    <button type="button" className="quickstart-code copy-block" onClick={handleCopy} title="Copy to clipboard">
       <code>{text}</code>
-      <span className="copy-icon" aria-label="Copy to clipboard">
-        {copied ? <Check size={16} /> : <Copy size={16} />}
+      <span className="copy-icon">
+        {copied ? <Check size={16} aria-hidden /> : <Copy size={16} aria-hidden />}
       </span>
-    </div>
+      <span className="sr-only" role="status">{copied ? "Copied" : ""}</span>
+    </button>
   );
 }
 

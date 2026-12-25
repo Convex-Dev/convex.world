@@ -298,7 +298,7 @@ export default function ReplSandbox() {
           </div>
           <div className="repl-stats">
             <span className="repl-status-wrap" title={lastNetworkError ? `Error: ${lastNetworkError}` : isConnected ? 'Connected' : 'Disconnected'}>
-              <span className={`repl-indicator ${lastNetworkError ? 'repl-error' : isConnected ? 'repl-connected' : 'repl-disconnected'}`} aria-label={lastNetworkError ? 'Connection error' : isConnected ? 'Connected' : 'Disconnected'} />
+              <span className={`repl-indicator ${lastNetworkError ? 'repl-error' : isConnected ? 'repl-connected' : 'repl-disconnected'}`} role="img" aria-label={lastNetworkError ? 'Connection error' : isConnected ? 'Connected' : 'Disconnected'} />
               <NetworkSelector />
             </span>
             <span className="repl-juice">

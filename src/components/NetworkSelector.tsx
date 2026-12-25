@@ -67,7 +67,7 @@ export default function NetworkSelector() {
         className="network-selector-btn"
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
-        aria-label="Select network"
+        aria-label={`Select network: ${displayLabel}`}
         title={peerUrl}
       >
         <span className="network-selector-label">{displayLabel}</span>

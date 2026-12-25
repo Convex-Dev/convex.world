@@ -94,7 +94,7 @@ export default function HexGridMobile() {
   const centerPos = toPixel(1, 0);
 
   return (
-    <div className="hex-grid-mobile" aria-hidden="true">
+    <div className="hex-grid-mobile" role="group" aria-label="Convex superpowers">
       <svg
         key={animationKey}
         viewBox={`0 0 ${svgWidth} ${svgHeight}`}

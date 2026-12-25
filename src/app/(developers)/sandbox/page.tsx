@@ -27,13 +27,14 @@ export default function SandboxPage() {
             <div className="lattice-bg" aria-hidden="true" />
 
             <Section>
+              <h1 className="sr-only">Convex Lisp Sandbox</h1>
               <span className="section-number" style={{ marginBottom: 'var(--space-4)' }}>{"// Sandbox"}</span>
 
               <div className="dev-sandbox-container">
                 <ReplSandbox />
                 <div className="dev-sandbox-sidebar">
                   <div className="dev-sandbox-info">
-                    <h4>Interactive Console</h4>
+                    <h2>Interactive Console</h2>
                     <p>
                       This sandbox connects to the Convex testnet. Execute Lisp expressions,
                       define functions, query state, and observe Juice costs in real-time.

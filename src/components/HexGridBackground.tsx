@@ -167,7 +167,7 @@ export default function HexGridBackground() {
   const offsetY = -bounds.minY;
 
   return (
-    <div className="hex-grid-bg" aria-hidden="true">
+    <div className="hex-grid-bg" role="group" aria-label="Convex superpowers">
       <svg 
         key={animationKey}
         viewBox={`0 0 ${svgWidth} ${svgHeight}`}

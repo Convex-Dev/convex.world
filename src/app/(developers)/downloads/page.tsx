@@ -1,6 +1,7 @@
 import { pageMetadata } from '@/lib/metadata';
 import ExtLink from "@/components/ExtLink";
 import ContentPage from "@/components/ContentPage";
+import PageHero from "@/components/PageHero";
 import SectionHeader from "@/components/SectionHeader";
 import Section from "@/components/Section";
 import InstallCommands, { CopyBlock } from "@/components/InstallCommands";
@@ -17,6 +18,10 @@ export const metadata = pageMetadata('/downloads', {
 export default function Downloads() {
   return (
     <ContentPage>
+      <PageHero className="tools-hero" eyebrow="// Get Convex" title="Downloads">
+        <p>Install the command line tools, download a release, or run a peer</p>
+      </PageHero>
+
       {/* Quick Install */}
       <Section className="tools-section">
         <SectionHeader

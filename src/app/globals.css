@@ -3539,15 +3539,20 @@ nav .logo {
   text-align: center;
 }
 
+/* Links inside running text are underlined, so colour is not the only cue */
+.quickstart-note a,
+.downloads-prereq a,
+.vision-hero-panel p a {
+  text-decoration: underline;
+}
+
 .quickstart-note a {
   color: var(--accent-primary);
-  text-decoration: none;
   transition: color var(--transition-fast);
 }
 
 .quickstart-note a:hover {
   color: var(--accent-highlight);
-  text-decoration: underline;
 }
 
 /* Tools CTA — larger top/bottom padding override */
@@ -3603,6 +3608,10 @@ nav .logo {
 }
 
 .copy-block {
+  position: relative;
+  width: 100%;
+  border-width: 0 0 0 2px;
+  text-align: left;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -5843,7 +5852,7 @@ nav .logo {
   border-radius: 8px;
 }
 
-.dev-sandbox-info h4 {
+.dev-sandbox-info h2 {
   font-family: var(--font-display);
   font-size: var(--text-lg);
   font-weight: 600;
