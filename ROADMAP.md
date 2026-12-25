@@ -2,37 +2,16 @@
 
 High-level initiatives for improving the Convex website.
 
-## Repository review — 18 November 2026
+## Maintenance
 
-The local baseline passed lint, type-checking, 112 tests and the static build.
-Convex 0.8.20 already matches the latest upstream release. This maintenance pass
-updates compatible dependencies (including Next.js 16.4.6 and React 19.3.1), clears
-stale SDK account state when disconnecting, keeps theme switching working without
-browser storage, refreshes the RSS feed on each build with a bounded timeout, and
-requires app checks before deployment. Three SDK regression tests bring the suite
-to 115 tests. The final lint, typecheck, test and build checks pass. `pnpm audit`
-reports no known vulnerabilities (down from 90 findings), and all 389 internal
-links checked across the 34 exported HTML files resolve to exported files.
-The follow-up adds keyboard and state-handling fixes, page-specific social metadata,
-and regression coverage: 136 unit/data tests and eight Chromium browser tests.
+- **Installer checksums**: the installers download a JAR without checking the upstream `convex.jar.sha256` asset. The copies here also contain local platform fixes, so a blind upstream overwrite would lose behaviour. Coordinate checksum verification with the canonical Convex installers; test failed downloads, checksum mismatches and preservation of an existing installation.
+- **Major upgrades**: ESLint 10, TypeScript 7, Vite 8, Vitest 5, Lucide 1 and newer pnpm majors. Schedule these migrations separately and verify Node 24 compatibility. Keep Node types on the runtime's major version.
+- **Colour contrast**: brand blue text on dark backgrounds, and light blue text on light backgrounds, fall below the WCAG AA contrast ratio. Fixing this is a palette decision.
+- **Heading levels**: some card headings skip a level (`h2` to `h4`).
 
-Follow-up status after the keyboard, metadata and state-handling fixes:
-
-| Status / priority | Finding | Next action |
-| --- | --- | --- |
-| Retained by request | Browser seeds are for testing. | Keep the existing localStorage behaviour; a production wallet design is outside this work. |
-| Fixed | Desktop navigation, mobile navigation, network selection and the key-import dialog now support keyboard focus and Escape. The dialog contains focus and restores it on closing. | Covered by Chromium browser tests; full assistive-technology testing remains future work. |
-| Fixed | Account changes invalidate old lookups and manual refreshes; peer changes reset connection state. Account requests have a timeout. | Browser tests delay account responses and simulate a peer failure. |
-| Fixed | The inspector validates input and peer results, reports errors, and displays CVM balances and unused memory allowance. | Unit and browser tests cover valid, missing, malformed and failed lookups. |
-| Fixed | Public pages now have their own canonical, Open Graph and Twitter metadata with the shared social image. Existing branded titles are not duplicated. | Browser tests inspect every public route in the static export for consistent metadata and a single canonical. |
-| Medium | The installers download a JAR without checking the upstream `convex.jar.sha256` asset. Installer copies also contain local platform fixes, so a blind upstream overwrite would lose behaviour. | Coordinate checksum verification with the canonical Convex installers; test failed downloads, checksum mismatches and preservation of an existing installation. |
-| Maintenance | ESLint 9 is deprecated. TypeScript 7, Vitest 5, Lucide 1 and newer pnpm majors are available but are outside this compatible refresh. | Schedule these migrations separately and verify Node 24 compatibility. Keep Node types on the runtime's major version. |
-
-Both configured peers answered read-only queries during the review, but returned
-different state for account #12. This is not evidence that they are interchangeable
-replicas; do not silently fail over between Testnet and Protonet. Chromium interaction
-tests now cover the fixes above and run in CI and the deployment workflow. A full
-accessibility audit and installer execution remain outside this pass.
+Browser seeds are for testing, so the sandbox wallet keeps its localStorage behaviour;
+a production wallet is a separate design. The Testnet and Protonet peers are different
+networks, so do not fail over between them silently.
 
 ## Social Sharing & SEO
 
