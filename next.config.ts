@@ -9,6 +9,8 @@ const nextConfig: NextConfig = {
   },
   experimental: {
     optimizePackageImports: ["lucide-react"],
+    // Next.js upgrades are a maintainer decision, so keep its upgrade prompts out of AGENTS.md
+    agentUpgrade: false,
   },
 }
 
