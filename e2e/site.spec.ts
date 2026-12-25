@@ -148,6 +148,24 @@ test('inspector displays units and peer failures without inventing accounts', as
   await expect(inspector.locator('.inspector-result')).toHaveCount(0);
 });
 
+test('install commands can be copied from the keyboard', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto('/downloads/');
+  const command = page.getByRole('button', { name: /install\.sh/ });
+  await command.focus();
+  await page.keyboard.press('Enter');
+  await expect(command.getByRole('status')).toHaveText('Copied');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('/install.sh | bash');
+});
+
+test('section titles scroll beneath the site header', async ({ page }) => {
+  await page.goto('/coin/');
+  const title = page.locator('.section-header').first();
+  await title.evaluate(el => window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY));
+  await expect.poll(() => page.evaluate(() =>
+    Boolean(document.elementFromPoint(window.innerWidth / 2, 40)?.closest('.site-header')))).toBe(true);
+});
+
 test('all public exports contain page-specific canonical and social metadata', async ({ page }) => {
   for (const entry of sitemap()) {
     const pathname = new URL(entry.url).pathname;
