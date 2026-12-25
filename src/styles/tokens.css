@@ -145,7 +145,7 @@
 }
 
 /* Theme-specific shared surfaces */
-.light header {
+.light .site-header {
   background: rgba(255, 255, 255, 0.95);
 }
 

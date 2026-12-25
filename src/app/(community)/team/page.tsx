@@ -1,7 +1,10 @@
 import { pageMetadata } from '@/lib/metadata';
 import Image from "next/image";
+import { ArrowUpRight } from "lucide-react";
 import ExtLink from "@/components/ExtLink";
 import ContentPage from "@/components/ContentPage";
+import PageHero from "@/components/PageHero";
+import Section from "@/components/Section";
 import StructuredData from "@/lib/structured-data";
 
 interface TeamMember {
@@ -41,7 +44,7 @@ const teamMembers: TeamMember[] = [
   {
     name: "Community Team",
     role: "Community & Developer Relations",
-    description: "Dedicated to growing and supporting our global community of developers, validators, and contributors.",
+    description: "Dedicated to growing and supporting our global community of developers, peer operators, and contributors.",
     imageUrl: "/brand/convex-mark-colour.svg",
     links: {
       discord: "https://discord.com/invite/xfYGq4CT7v",
@@ -64,48 +67,40 @@ export const metadata = pageMetadata('/team', {
   description: "Meet the people building the future of decentralised economic systems at Convex.",
 });
 
-const socialIcons: Record<string, { src: string; alt: string }> = {
-  github: { src: "/images/social/github.webp", alt: "GitHub" },
-  linkedin: { src: "/images/social/linkedin.webp", alt: "LinkedIn" },
-  twitter: { src: "/images/social/x.webp", alt: "X" },
-  discord: { src: "/images/social/discord.webp", alt: "Discord" },
+const linkLabels: Record<keyof TeamMember["links"], string> = {
+  github: "GitHub",
+  linkedin: "LinkedIn",
+  twitter: "X",
+  discord: "Discord",
 };
 
 export default function Team() {
   return (
-    <ContentPage noLatticeBg>
-      <div className="container">
-        <div className="hero-section">
-          <h1>Our Team</h1>
-          <p className="intro-text">
-            Meet the people building the future of decentralised economic systems
-          </p>
-        </div>
+    <ContentPage>
+      <PageHero className="tools-hero" eyebrow="// People" title="Our Team">
+        <p>Meet the people building the future of decentralised economic systems</p>
+      </PageHero>
 
-        <div className="tools-grid">
+      <Section>
+        <div className="grid-responsive">
           {teamMembers.map((member) => (
-            <article key={member.name} className="card">
-              <div className="endpoint-header">
-                <div>
-                  <h3>{member.name}</h3>
-                  <p className="role-text">{member.role}</p>
+            <article key={member.name} className="hover-card tool-card">
+              <div className="tool-card-header">
+                <div className="tool-card-icon">
+                  <Image src={member.imageUrl} alt="" width={28} height={32} />
                 </div>
-                <Image
-                  src={member.imageUrl}
-                  alt={`${member.name} Icon`}
-                  width={35}
-                  height={40}
-                />
+                <h2>{member.name}</h2>
               </div>
-              <p className="description-text">{member.description}</p>
-              <div>
-                {Object.entries(member.links).map(([platform, url]) => {
-                  if (!url) return null;
-                  const icon = socialIcons[platform];
-                  if (!icon) return null;
-                  return (
-                    <ExtLink key={platform} href={url}>
-                      <Image src={icon.src} alt={icon.alt} width={24} height={24} />
+              <p>
+                <strong>{member.role}.</strong> {member.description}
+              </p>
+              <div className="tool-card-links">
+                {(Object.keys(linkLabels) as (keyof TeamMember["links"])[]).map((platform) => {
+                  const url = member.links[platform];
+                  return url && (
+                    <ExtLink key={platform} href={url} className="tool-card-link">
+                      <span>{linkLabels[platform]}</span>
+                      <ArrowUpRight size={14} aria-hidden />
                     </ExtLink>
                   );
                 })}
@@ -113,7 +108,7 @@ export default function Team() {
             </article>
           ))}
         </div>
-      </div>
+      </Section>
       <StructuredData type="AboutPage" metadata={metadata} path="/team/" />
     </ContentPage>
   );

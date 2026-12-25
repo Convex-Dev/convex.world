@@ -88,7 +88,7 @@ export default function Navigation() {
 
   return (
     <>
-      <header>
+      <header className="site-header">
         <nav ref={navRef} aria-label="Main navigation">
           <Link href="/" aria-label="Convex home">
             <Logo className="nav-logo" />

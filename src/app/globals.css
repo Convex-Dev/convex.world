@@ -155,12 +155,6 @@ nav > a:first-child {
   border-color: var(--color-border-hover);
 }
 
-.description-text {
-  font-size: var(--text-sm);
-  color: var(--color-text-secondary);
-  line-height: var(--leading-normal);
-}
-
 /* ==========================================================================
    CODE BLOCKS
    ========================================================================== */
@@ -2203,7 +2197,7 @@ footer::before {
 }
 
 /* Navigation Enhancement */
-header {
+.site-header {
   position: fixed;
   top: 0;
   left: 0;
@@ -3438,7 +3432,7 @@ nav .logo {
   transform: scale(1.05);
 }
 
-.tool-card-header h3 {
+.tool-card-header :is(h2, h3) {
   flex: 1;
   min-width: 0;
   font-family: var(--font-display);
@@ -3514,6 +3508,7 @@ nav .logo {
 
 .quickstart-content {
   flex: 1;
+  min-width: 0;
 }
 
 .quickstart-content h4 {
@@ -3534,6 +3529,7 @@ nav .logo {
   font-family: var(--font-mono);
   font-size: var(--text-sm);
   color: var(--accent-primary);
+  overflow-wrap: anywhere;
 }
 
 .quickstart-note {
