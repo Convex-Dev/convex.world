@@ -172,9 +172,9 @@ export default function ConvexLisp() {
             sacrificing clarity. The macro system follows the
             expansion-passing style of Scheme, giving every macro full access
             to the CVM environment. Convex macros are not hygienic, so a macro
-            must take care not to capture the caller&apos;s symbols; Convex
-            0.8.7 adds <code>gensym</code> (with the protocol v1 network
-            upgrade) for generating fresh names in capture-safe macros.
+            must take care not to capture the caller&apos;s symbols. A{" "}
+            <code>gensym</code> function for generating fresh names is planned
+            for the protocol v1 network upgrade.
           </p>
           <CodeBlock code={ACTOR_EXAMPLE} title="deploying an actor" />
         </div>

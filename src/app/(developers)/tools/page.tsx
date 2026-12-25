@@ -20,7 +20,7 @@ export default function Tools() {
   return (
     <ContentPage>
       {/* Hero Section */}
-      <PageHero className="tools-hero" eyebrow="//Network Resources" title="Convex Tools">
+      <PageHero className="tools-hero" eyebrow="// Network Resources" title="Convex Tools">
         <p>Everything you need to explore, build, test, and deploy</p>
       </PageHero>
 
@@ -74,7 +74,7 @@ export default function Tools() {
 
       {/* Quick Start Section */}
       <Section className="tools-section">
-        <SectionHeader number="002" title="Quick Start" subtitle="Get up and running with the Convex CLI" />
+        <SectionHeader number="001" title="Quick Start" subtitle="Get up and running with the Convex CLI" />
         <div className="tools-quickstart">
           <div className="quickstart-step">
             <span className="quickstart-number">1</span>

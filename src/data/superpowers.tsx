@@ -332,7 +332,7 @@ export const superpowers: SuperpowerEntry[] = [
     page: {
       tag: "// Naming",
       heroTitle: "Convex",
-      heroAccent: "Name Service",
+      heroAccent: "Name System",
       description: "A global, hierarchical name service for actors, data, and services. CNS gives human-readable names to on-chain resources — like DNS for the decentralised world.",
       highlights: [
         { label: "Hierarchical", value: "✓" },

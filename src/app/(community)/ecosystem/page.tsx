@@ -93,7 +93,7 @@ export default function Ecosystem() {
 
       {/* Join Section */}
       <Section>
-        <SectionHeader number="002" title="Join the Ecosystem" subtitle="Build with us and be part of the next generation of decentralised systems" />
+        <SectionHeader number="001" title="Join the Ecosystem" subtitle="Build with us and be part of the next generation of decentralised systems" />
         <div className="eco-join-grid">
           <div className="eco-join-card">
             <div className="eco-join-icon">
@@ -121,7 +121,7 @@ export default function Ecosystem() {
             </div>
             <h4>For Communities</h4>
             <p>Join our Discord and connect with builders worldwide.</p>
-            <ExtLink href="https://discord.gg/xfYGq4CT7v" className="btn btn-secondary">
+            <ExtLink href="https://discord.com/invite/xfYGq4CT7v" className="btn btn-secondary">
               Join Discord
             </ExtLink>
           </div>
@@ -134,7 +134,7 @@ export default function Ecosystem() {
         title="Building on Convex?"
         description="If you're building on Convex and want to be featured here, reach out and we'll add you to the ecosystem."
         links={[
-          { label: "Get in Touch", href: "https://discord.gg/xfYGq4CT7v", external: true },
+          { label: "Get in Touch", href: "https://discord.com/invite/xfYGq4CT7v", external: true },
         ]}
       />
       <StructuredData type="WebPage" metadata={metadata} path="/ecosystem/" />

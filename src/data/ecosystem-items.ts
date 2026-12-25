@@ -33,7 +33,7 @@ export const ecosystemItems: EcosystemItem[] = [
     description: "A self-sovereign personal agent that runs privately on your own machine, under your own identity, and writes its own skills. Built on native Convex lattice technology.",
     category: "Personal AI Agent",
     image: "/images/ecosystem/brightside.webp",
-    link: "https://github.com/covia-ai/brightside",
+    link: "https://github.com/covia-ai/tau",
   },
   {
     key: "eurodbase",

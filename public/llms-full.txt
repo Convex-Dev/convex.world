@@ -352,7 +352,7 @@ A global, hierarchical name service for actors, data, and services. CNS gives hu
 | Resolution | Instant |
 
 Documentation:
-- [CNS Specification](https://docs.convex.world/docs/cad/cns) — Convex Name Service specification
+- [CNS Specification](https://docs.convex.world/docs/cad/cns) — Convex Name System specification
 - [Actor Development](https://docs.convex.world/docs/tutorial/actors) — Building the actors (smart contracts) that CNS names point to
 
 More: https://convex.world/cns/

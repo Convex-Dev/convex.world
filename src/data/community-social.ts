@@ -57,23 +57,24 @@ export interface RecentItem {
   tags: string[];
 }
 
+/** Shown only when the blog feed cannot be fetched at build time. */
 export const FALLBACK_RECENT: RecentItem[] = [
   {
     type: "blog",
-    title: "AI Meets the Lattice",
-    description: "A new era of autonomous economic agents. Manus AI demonstrates how AI can actively participate as an economic actor on Convex.",
-    date: "Nov 2025",
-    author: "Manus AI",
-    href: "https://docs.convex.world/blog/ai-meets-convex",
-    tags: ["AI", "MCP", "Digital Assets"],
+    title: "A drive you can hand to an agent",
+    description: "Delegating access to a DLFS drive, so an agent can work with your files.",
+    date: "Jul 2026",
+    author: "Mike Anderson",
+    href: "https://docs.convex.world/blog/delegated-drives",
+    tags: ["Convex", "DLFS", "UCAN"],
   },
   {
     type: "blog",
-    title: "Countdown to Protonet",
-    description: "The groundbreaking Convex Protonet goes live. Everything you need to know about the launch.",
-    date: "Nov 2024",
-    author: "Convex",
-    href: "https://docs.convex.world/blog/protonet-countdown",
-    tags: ["Protonet", "Launch", "Lattice"],
+    title: "Garbage collecting an immutable universe",
+    description: "How Etch, the Convex storage engine, reclaims space while it stays online.",
+    date: "Jul 2026",
+    author: "Mike Anderson",
+    href: "https://docs.convex.world/blog/etch-online-gc",
+    tags: ["Convex", "Data Structures", "Java"],
   },
 ];

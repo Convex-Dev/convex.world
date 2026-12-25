@@ -81,8 +81,8 @@ export const navDropdowns: NavDropdown[] = [
           { label: "User Guide", href: "https://docs.convex.world/docs/tutorial", external: true, description: "Step-by-step guide to Convex", icon: "book-open" },
           { label: "Convex Lisp Tutorial", href: "https://docs.convex.world/docs/tutorial/convex-lisp", external: true, description: "Learn the language", icon: "graduation-cap" },
           { label: "TypeScript SDK", href: "https://docs.convex.world/docs/tutorial/client-sdks/typescript", external: true, description: "Client library for JS/TS", icon: "package" },
-          { label: "Java SDK", href: "https://github.com/Convex-Dev/convex/tree/develop/convex-java", external: true, description: "Client library for Java/JVM", icon: "package" },
-          { label: "Python SDK", href: "https://github.com/Convex-Dev/convex-api-py", external: true, description: "Client library for Python", icon: "package" },
+          { label: "Java SDK", href: "https://docs.convex.world/docs/tutorial/client-sdks/java", external: true, description: "Client library for Java/JVM", icon: "package" },
+          { label: "Python SDK", href: "https://docs.convex.world/docs/tutorial/client-sdks/python", external: true, description: "Client library for Python", icon: "package" },
         ],
       },
       {
