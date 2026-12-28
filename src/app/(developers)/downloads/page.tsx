@@ -102,28 +102,24 @@ export default function Downloads() {
         <SectionHeader
           number="003"
           title="Docker"
-          subtitle="Run a Convex peer in a container"
+          subtitle="Run a temporary Convex test network in a container"
         />
         <div className="tools-quickstart">
           <div className="quickstart-step">
             <span className="quickstart-number">1</span>
             <div className="quickstart-content">
-              <h4>Pull the image</h4>
-              <CopyBlock text="docker pull convexlive/convex:latest" />
-            </div>
-          </div>
-          <div className="quickstart-step">
-            <span className="quickstart-number">2</span>
-            <div className="quickstart-content">
-              <h4>Run a peer</h4>
-              <CopyBlock text="docker run -p 8080:8080 -p 18888:18888 convexlive/convex" />
+              <h4>Start the network</h4>
+              <CopyBlock text="docker run --rm -p 8080:8080 --entrypoint java convexlive/convex -jar convex.jar local start" />
             </div>
           </div>
         </div>
         <p className="quickstart-note">
-          The image starts a peer by default, serving the HTTP API on port 8080 and the
-          peer protocol on port 18888. Docker images are published separately from
-          releases, so check the{" "}
+          This starts three local peers, with the REST API on port 8080. To run a peer that keeps
+          its key and data, see the{" "}
+          <ExtLink href="https://docs.convex.world/docs/tutorial/peer-operations/docker-deployment">
+            Docker deployment guide
+          </ExtLink>
+          . Docker images are published separately from releases, so check the{" "}
           <ExtLink href="https://hub.docker.com/r/convexlive/convex/tags">
             tags on Docker Hub
           </ExtLink>
