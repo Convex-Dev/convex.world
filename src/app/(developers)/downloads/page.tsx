@@ -6,7 +6,6 @@ import SectionHeader from "@/components/SectionHeader";
 import Section from "@/components/Section";
 import InstallCommands, { CopyBlock } from "@/components/InstallCommands";
 import StructuredData from "@/lib/structured-data";
-import { CONVEX_RELEASE_VERSION } from "@/data/release";
 
 export const metadata = pageMetadata('/downloads', {
   title: "Downloads — Install Convex",
@@ -123,11 +122,12 @@ export default function Downloads() {
         </div>
         <p className="quickstart-note">
           The image starts a peer by default, serving the HTTP API on port 8080 and the
-          peer protocol on port 18888. Available tags: <code>latest</code> (stable) or a
-          specific version like <code>{CONVEX_RELEASE_VERSION}</code>.{" "}
-          <ExtLink href="https://hub.docker.com/r/convexlive/convex">
-            View on Docker Hub
+          peer protocol on port 18888. Docker images are published separately from
+          releases, so check the{" "}
+          <ExtLink href="https://hub.docker.com/r/convexlive/convex/tags">
+            tags on Docker Hub
           </ExtLink>
+          {" "}for the versions available.
         </p>
       </Section>
 
